@@ -1,1 +1,30 @@
 # menu-builder
+
+Restaurant menu QR builder. Product spec: [`docs/SPEC.md`](docs/SPEC.md) · tickets: [#1](https://github.com/M1nhDuke/menu-builder/issues/1).
+
+## Local setup
+
+Requires Node 26, pnpm and Docker.
+
+```sh
+cp .env.example .env        # all env vars are documented there
+docker compose up -d        # Postgres (app db + test db)
+pnpm install
+pnpm db:migrate             # apply migrations to the app db
+pnpm dev                    # http://localhost:3000
+```
+
+## Checks
+
+```sh
+pnpm lint
+pnpm typecheck
+pnpm test                   # Vitest against the real test db; migrates it automatically
+```
+
+## Conventions
+
+- Business logic lives in domain services under `src/server/`: plain functions taking a `Ctx` (db + actor) and validating their own input with Zod. Server actions and route handlers stay thin.
+- Service tests use the `ctx` fixture from `test/fixtures.ts`: each test runs in a transaction that is rolled back.
+- Schema changes: edit `src/db/schema.ts`, then `pnpm db:generate`. Data/seed migrations: `pnpm db:generate --custom --name <name>`, then write the SQL.
+- The test database is created by `docker/postgres-init.sql` on the volume's first start only. If `pnpm test` says it does not exist, recreate the volume: `docker compose down -v && docker compose up -d`.

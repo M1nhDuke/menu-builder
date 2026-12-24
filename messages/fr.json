@@ -1,0 +1,12 @@
+{
+  "Home": {
+    "title": "Votre carte, toujours à jour",
+    "tagline": "Saisissez vos plats, prix et allergènes une seule fois. Imprimez un QR code pour vos tables. Modifiez un prix et toutes les cartes sont à jour — rien à réimprimer.",
+    "cta": "Commencer gratuitement"
+  },
+  "LocaleSwitcher": {
+    "label": "Langue",
+    "en": "English",
+    "fr": "Français"
+  }
+}

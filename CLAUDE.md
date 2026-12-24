@@ -1,6 +1,8 @@
 # menu-builder
 
-Restaurant menu QR builder SaaS. Product spec: `docs/SPEC.md`.
+Restaurant menu QR builder SaaS. Product spec: `docs/SPEC.md`. Setup and conventions: `README.md`.
+
+@AGENTS.md
 
 ## Agent skills
 

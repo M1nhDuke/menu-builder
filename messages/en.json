@@ -1,0 +1,12 @@
+{
+  "Home": {
+    "title": "Your menu, always up to date",
+    "tagline": "Enter your dishes, prices and allergens once. Print a QR code for your tables. Change a price and every menu is current — nothing to reprint.",
+    "cta": "Get started free"
+  },
+  "LocaleSwitcher": {
+    "label": "Language",
+    "en": "English",
+    "fr": "Français"
+  }
+}
