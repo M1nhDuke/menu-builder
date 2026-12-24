@@ -6,3 +6,5 @@ export const locales = pgTable("locales", {
   name: text("name").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+export * from "./auth-schema";

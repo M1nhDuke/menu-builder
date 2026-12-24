@@ -2,11 +2,63 @@
   "Home": {
     "title": "Votre carte, toujours à jour",
     "tagline": "Saisissez vos plats, prix et allergènes une seule fois. Imprimez un QR code pour vos tables. Modifiez un prix et toutes les cartes sont à jour — rien à réimprimer.",
-    "cta": "Commencer gratuitement"
+    "cta": "Commencer gratuitement",
+    "signIn": "Connexion"
   },
   "LocaleSwitcher": {
     "label": "Langue",
     "en": "English",
     "fr": "Français"
+  },
+  "Emails": {
+    "verifyEmail": {
+      "subject": "Confirmez votre adresse e-mail",
+      "heading": "Bienvenue sur Menu QR Builder",
+      "body": "Confirmez votre adresse e-mail pour commencer à créer votre carte.",
+      "button": "Confirmer mon e-mail",
+      "ignore": "Si vous n'avez pas créé de compte, ignorez cet e-mail."
+    },
+    "resetPassword": {
+      "subject": "Réinitialisez votre mot de passe",
+      "heading": "Réinitialisez votre mot de passe",
+      "body": "Cliquez sur le bouton ci-dessous pour choisir un nouveau mot de passe. Ce lien expire dans une heure.",
+      "button": "Choisir un nouveau mot de passe",
+      "ignore": "Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail."
+    }
+  },
+  "Auth": {
+    "name": "Votre nom",
+    "email": "E-mail",
+    "password": "Mot de passe",
+    "newPassword": "Nouveau mot de passe",
+    "signUpTitle": "Créer votre compte",
+    "signUpSubmit": "Créer mon compte",
+    "haveAccount": "Déjà un compte ?",
+    "signInTitle": "Connexion",
+    "signInSubmit": "Se connecter",
+    "noAccount": "Pas encore de compte ?",
+    "forgotPassword": "Mot de passe oublié ?",
+    "checkInboxTitle": "Vérifiez votre boîte mail",
+    "checkInboxBody": "Nous avons envoyé un lien de confirmation à votre adresse e-mail. Cliquez dessus pour activer votre compte.",
+    "notVerified": "Veuillez d'abord confirmer votre adresse e-mail. Nous vous avons envoyé un nouveau lien.",
+    "forgotTitle": "Réinitialiser votre mot de passe",
+    "forgotSubmit": "Envoyer le lien",
+    "forgotSent": "Si un compte existe pour cet e-mail, nous avons envoyé un lien de réinitialisation.",
+    "resetTitle": "Choisir un nouveau mot de passe",
+    "resetSubmit": "Enregistrer",
+    "resetDone": "Votre mot de passe a été modifié. Vous pouvez vous connecter.",
+    "resetInvalid": "Ce lien est invalide ou a expiré.",
+    "tooManyRequests": "Trop de tentatives. Patientez une minute puis réessayez.",
+    "genericError": "Une erreur est survenue. Veuillez réessayer.",
+    "passwordHint": "Au moins 8 caractères.",
+    "userExists": "Un compte existe déjà avec cet e-mail.",
+    "invalidCredentials": "E-mail ou mot de passe incorrect."
+  },
+  "Dashboard": {
+    "title": "Tableau de bord",
+    "welcome": "Bienvenue, {name}",
+    "organization": "Organisation : {name}",
+    "signOut": "Se déconnecter",
+    "empty": "Vos cartes apparaîtront ici."
   }
 }

@@ -14,6 +14,8 @@ pnpm db:migrate             # apply migrations to the app db
 pnpm dev                    # http://localhost:3000
 ```
 
+Without `RESEND_API_KEY`, verification and password-reset emails are printed to the dev server console (`[email] ... link=...`): open the link to continue.
+
 ## Checks
 
 ```sh
@@ -24,6 +26,7 @@ pnpm test                   # Vitest against the real test db; migrates it autom
 
 ## Conventions
 
+- Pages and actions get a `Ctx` from `requireSession()` (`src/server/session.ts`), which redirects visitors without a verified session; under `cacheComponents`, call it inside a `<Suspense>` boundary.
 - Business logic lives in domain services under `src/server/`: plain functions taking a `Ctx` (db + actor) and validating their own input with Zod. Server actions and route handlers stay thin.
 - Service tests use the `ctx` fixture from `test/fixtures.ts`: each test runs in a transaction that is rolled back.
 - Schema changes: edit `src/db/schema.ts`, then `pnpm db:generate`. Data/seed migrations: `pnpm db:generate --custom --name <name>`, then write the SQL.

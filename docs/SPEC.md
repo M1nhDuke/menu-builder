@@ -8,7 +8,7 @@ Restaurant owners enter dishes, prices and allergens; get a mobile menu page and
 - PostgreSQL (Neon in prod, docker-compose locally) via **Drizzle ORM** + drizzle-kit.
 - **Better Auth** (email+password with verification, Google; organizations + admin plugins; built-in rate limiting).
 - **Stripe** (Checkout, Customer Portal, webhooks, Stripe Tax). Plans sold in EUR only.
-- **Resend** + React Email (EN/FR templates).
+- **Resend** + `@react-email/render` with plain JSX templates, strings from the next-intl message files (EN/FR). `@react-email/components` is deprecated upstream, so no component library.
 - **Cloudflare R2** for dish photos (direct upload, 5 MB cap, image types only).
 - Tailwind + shadcn/ui, next-intl, dnd-kit, `qrcode`, Recharts, Zod, pnpm.
 - Hosting: Vercel.

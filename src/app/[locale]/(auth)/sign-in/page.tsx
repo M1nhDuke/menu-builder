@@ -1,0 +1,48 @@
+"use client";
+
+import { useLocale, useTranslations } from "next-intl";
+import { useState } from "react";
+import { AuthCard, Field, FormMessage, SubmitButton } from "@/components/auth-ui";
+import { authErrorKey } from "@/lib/auth-error";
+import { Link, useRouter } from "@/i18n/navigation";
+import { authClient } from "@/lib/auth-client";
+
+export default function SignInPage() {
+  const t = useTranslations("Auth");
+  const locale = useLocale();
+  const router = useRouter();
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+
+  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    setPending(true);
+    const { error } = await authClient.signIn.email({
+      email: String(form.get("email")),
+      password: String(form.get("password")),
+      callbackURL: `/${locale}/dashboard`,
+    });
+    setPending(false);
+    // EMAIL_NOT_VERIFIED: Better Auth has just re-sent the link (sendOnSignIn).
+    if (error) return setError(t(authErrorKey(error)));
+    router.push("/dashboard");
+  }
+
+  return (
+    <AuthCard title={t("signInTitle")}>
+      <form onSubmit={onSubmit} className="flex flex-col gap-4">
+        <Field label={t("email")} name="email" type="email" autoComplete="email" />
+        <Field label={t("password")} name="password" type="password" autoComplete="current-password" />
+        {error && <FormMessage tone="error">{error}</FormMessage>}
+        <SubmitButton pending={pending}>{t("signInSubmit")}</SubmitButton>
+      </form>
+      <div className="flex flex-col gap-2 text-sm">
+        <Link href="/forgot-password" className="underline">{t("forgotPassword")}</Link>
+        <p>
+          {t("noAccount")} <Link href="/sign-up" className="underline">{t("signUpSubmit")}</Link>
+        </p>
+      </div>
+    </AuthCard>
+  );
+}
