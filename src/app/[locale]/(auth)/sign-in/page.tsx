@@ -1,9 +1,11 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { AuthCard, Field, FormMessage, SubmitButton } from "@/components/auth-ui";
 import { authErrorKey } from "@/lib/auth-error";
+import { GoogleButton } from "@/components/google-button";
+import { OAuthError } from "@/components/oauth-error";
 import { Link, useRouter } from "@/i18n/navigation";
 import { authClient } from "@/lib/auth-client";
 
@@ -37,6 +39,15 @@ export default function SignInPage() {
         {error && <FormMessage tone="error">{error}</FormMessage>}
         <SubmitButton pending={pending}>{t("signInSubmit")}</SubmitButton>
       </form>
+      <div className="flex items-center gap-3 text-sm text-zinc-500">
+        <hr className="flex-1" />
+        {t("or")}
+        <hr className="flex-1" />
+      </div>
+      <GoogleButton />
+      <Suspense>
+        <OAuthError />
+      </Suspense>
       <div className="flex flex-col gap-2 text-sm">
         <Link href="/forgot-password" className="underline">{t("forgotPassword")}</Link>
         <p>

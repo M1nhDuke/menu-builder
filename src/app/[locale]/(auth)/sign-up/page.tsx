@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { AuthCard, Field, FormMessage, SubmitButton } from "@/components/auth-ui";
 import { authErrorKey } from "@/lib/auth-error";
+import { GoogleButton } from "@/components/google-button";
 import { Link, useRouter } from "@/i18n/navigation";
 import { authClient } from "@/lib/auth-client";
 
@@ -39,6 +40,12 @@ export default function SignUpPage() {
         {error && <FormMessage tone="error">{error}</FormMessage>}
         <SubmitButton pending={pending}>{t("signUpSubmit")}</SubmitButton>
       </form>
+      <div className="flex items-center gap-3 text-sm text-zinc-500">
+        <hr className="flex-1" />
+        {t("or")}
+        <hr className="flex-1" />
+      </div>
+      <GoogleButton />
       <p className="text-sm">
         {t("haveAccount")} <Link href="/sign-in" className="underline">{t("signInSubmit")}</Link>
       </p>

@@ -52,7 +52,10 @@
     "genericError": "Something went wrong. Please try again.",
     "passwordHint": "At least 8 characters.",
     "userExists": "An account with this email already exists.",
-    "invalidCredentials": "Incorrect email or password."
+    "invalidCredentials": "Incorrect email or password.",
+    "continueWithGoogle": "Continue with Google",
+    "or": "or",
+    "oauthError": "Google sign-in failed. If you already have an account with this email, confirm your email address first, then try again."
   },
   "Dashboard": {
     "title": "Dashboard",

@@ -52,7 +52,10 @@
     "genericError": "Une erreur est survenue. Veuillez réessayer.",
     "passwordHint": "Au moins 8 caractères.",
     "userExists": "Un compte existe déjà avec cet e-mail.",
-    "invalidCredentials": "E-mail ou mot de passe incorrect."
+    "invalidCredentials": "E-mail ou mot de passe incorrect.",
+    "continueWithGoogle": "Continuer avec Google",
+    "or": "ou",
+    "oauthError": "La connexion Google a échoué. Si vous avez déjà un compte avec cet e-mail, confirmez d'abord votre adresse, puis réessayez."
   },
   "Dashboard": {
     "title": "Tableau de bord",

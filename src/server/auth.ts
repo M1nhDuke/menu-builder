@@ -16,6 +16,20 @@ export const auth = betterAuth({
       locale: { type: "string", required: false, defaultValue: routing.defaultLocale, input: true },
     },
   },
+  socialProviders: {
+    google: {
+      clientId: process.env.GOOGLE_CLIENT_ID ?? "",
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET ?? "",
+    },
+  },
+  account: {
+    accountLinking: {
+      enabled: true,
+      // Link a Google login to an existing account only if that account's email was verified,
+      // so an attacker can't pre-register a victim's email and inherit their Google sign-in.
+      requireLocalEmailVerified: true,
+    },
+  },
   emailAndPassword: {
     enabled: true,
     requireEmailVerification: true,
