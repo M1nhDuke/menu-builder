@@ -147,7 +147,8 @@
     "allergens": "Allergens",
     "dietary": "Dietary",
     "soldOut": "Sold out",
-    "dragHandle": "Drag to reorder"
+    "dragHandle": "Drag to reorder",
+    "qrCodes": "QR codes"
   },
   "Allergens": {
     "gluten": "Gluten",
@@ -176,5 +177,23 @@
     "available": "Available",
     "sold_out": "Sold out",
     "hidden": "Hidden"
+  },
+  "Qr": {
+    "title": "QR codes · {name}",
+    "backToEditor": "Back to the menu",
+    "intro": "Each code links to your live menu through a permanent short link: renaming the restaurant or changing prices never needs a reprint.",
+    "label": "Table label",
+    "labelHint": "e.g. Table 4 (optional)",
+    "menu": "Opens on",
+    "allMenus": "All menus",
+    "color": "Color",
+    "create": "Create QR code",
+    "created": "QR code created.",
+    "noLabel": "No label",
+    "delete": "Delete",
+    "printCards": "Print table cards",
+    "print": "Print / Save as PDF",
+    "back": "Back",
+    "scanToView": "Scan to see the menu"
   }
 }

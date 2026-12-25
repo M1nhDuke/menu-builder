@@ -22,7 +22,7 @@ async function DashboardHeader() {
   const t = await getTranslations("Dashboard");
 
   return (
-    <header className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-200 p-4 dark:border-zinc-800">
+    <header className="flex flex-wrap items-center justify-between gap-4 border-b print:hidden border-zinc-200 p-4 dark:border-zinc-800">
       <nav className="flex items-center gap-4 text-sm">
         <Link href="/dashboard" className="font-semibold">{t("home")}</Link>
         {active.role === "owner" && <Link href="/dashboard/team">{t("team")}</Link>}

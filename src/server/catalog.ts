@@ -31,7 +31,8 @@ async function firstOrNotFound(query: Promise<Owned[]>): Promise<Owned> {
   return row;
 }
 
-async function ownedRestaurant(ctx: Ctx, restaurantId: string) {
+// Also used by modules that hang off a restaurant (QR codes, branding).
+export async function ownedRestaurant(ctx: Ctx, restaurantId: string) {
   const { orgId } = await requireMember(ctx);
   return firstOrNotFound(
     ctx.db

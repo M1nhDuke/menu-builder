@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ActionForm, Input } from "@/components/action-form";
 import { SortableList } from "@/components/sortable-list";
+import { Link } from "@/i18n/navigation";
 import { formatPrice, toPriceInput } from "@/lib/money";
 import { getRestaurantForEditor } from "@/server/catalog";
 import { DomainError } from "@/server/errors";
@@ -33,7 +34,10 @@ async function RestaurantEditor({ params }: { params: Promise<{ id: string }> })
     <>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h1 className="text-2xl font-semibold">{restaurant.name}</h1>
-        <a href={`/m/${restaurant.slug}`} target="_blank" className="text-sm underline">{t("viewPublic")} ↗</a>
+        <div className="flex gap-4 text-sm">
+          <Link href={`/dashboard/restaurants/${rid}/qr`} className="underline">{t("qrCodes")}</Link>
+          <a href={`/m/${restaurant.slug}`} target="_blank" className="underline">{t("viewPublic")} ↗</a>
+        </div>
       </div>
 
       {active.role === "owner" && (

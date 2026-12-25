@@ -115,3 +115,15 @@ export const itemPriceTranslations = pgTable(
   },
   (t) => [primaryKey({ columns: [t.priceId, t.locale] })],
 );
+
+// Printed on tables: the id is the immutable short code in /q/{id}, so it never changes.
+export const qrCodes = pgTable("qr_codes", {
+  id: text("id").primaryKey(),
+  restaurantId: uuid("restaurant_id")
+    .notNull()
+    .references(() => restaurants.id, { onDelete: "cascade" }),
+  menuId: uuid("menu_id").references(() => menus.id, { onDelete: "set null" }),
+  label: text("label"),
+  color: text("color").notNull().default("#000000"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});

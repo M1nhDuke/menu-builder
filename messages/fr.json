@@ -147,7 +147,8 @@
     "allergens": "Allergènes",
     "dietary": "Régime",
     "soldOut": "Épuisé",
-    "dragHandle": "Glisser pour réordonner"
+    "dragHandle": "Glisser pour réordonner",
+    "qrCodes": "Codes QR"
   },
   "Allergens": {
     "gluten": "Gluten",
@@ -176,5 +177,23 @@
     "available": "Disponible",
     "sold_out": "Épuisé",
     "hidden": "Masqué"
+  },
+  "Qr": {
+    "title": "Codes QR · {name}",
+    "backToEditor": "Retour à la carte",
+    "intro": "Chaque code mène à votre carte en ligne via un lien court permanent : renommer le restaurant ou changer un prix ne demande jamais de réimprimer.",
+    "label": "Nom de la table",
+    "labelHint": "ex. Table 4 (facultatif)",
+    "menu": "Ouvre sur",
+    "allMenus": "Toutes les cartes",
+    "color": "Couleur",
+    "create": "Créer un code QR",
+    "created": "Code QR créé.",
+    "noLabel": "Sans nom",
+    "delete": "Supprimer",
+    "printCards": "Imprimer les chevalets",
+    "print": "Imprimer / Enregistrer en PDF",
+    "back": "Retour",
+    "scanToView": "Scannez pour voir la carte"
   }
 }

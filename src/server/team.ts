@@ -5,6 +5,7 @@ import { invitation, member, organization, user } from "@/db/schema";
 import { routing } from "@/i18n/routing";
 import type { Ctx } from "./context";
 import { sendEmail } from "./email";
+import { appUrl } from "./app-url";
 import { actorOf, requireOwner, roleOf, ROLES } from "./access";
 import { DomainError } from "./errors";
 
@@ -44,8 +45,7 @@ export async function inviteMember(ctx: Ctx, input: z.input<typeof inviteInput>)
     .from(user)
     .innerJoin(organization, eq(organization.id, actor.orgId))
     .where(eq(user.id, actor.userId));
-  const baseUrl = process.env.BETTER_AUTH_URL ?? "http://localhost:3000";
-  await sendEmail("invitation", { to: email, locale, url: `${baseUrl}/${locale}/invite/${id}`, values: details });
+  await sendEmail("invitation", { to: email, locale, url: appUrl(`/${locale}/invite/${id}`), values: details });
   return id;
 }
 
