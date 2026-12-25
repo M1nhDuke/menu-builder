@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { ITEM_STATUSES } from "../lib/dietary";
-import { date, integer, pgTable, primaryKey, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, date, integer, pgTable, primaryKey, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { organization } from "./auth-schema";
 
 // Languages menu content can be written in. Adding one is a data change, not a migration.
@@ -190,10 +190,17 @@ export const subscriptions = pgTable("subscriptions", {
   organizationId: text("organization_id")
     .primaryKey()
     .references(() => organization.id, { onDelete: "cascade" }),
-  // Paid subscription, synced from the payment provider (later ticket).
+  // Paid subscription, synced from Stripe webhooks (docs/adr/0006); the organization is the Stripe customer.
+  stripeCustomerId: text("stripe_customer_id").unique(),
+  stripeSubscriptionId: text("stripe_subscription_id"),
+  stripeSubscriptionCreatedAt: timestamp("stripe_subscription_created_at", { withTimezone: true }), // tells a newer subscription from a late event of an older one
   plan: text("plan", { enum: ["pro", "business"] }),
   status: text("status"), // provider status: active, past_due, canceled, ...
+  interval: text("interval", { enum: ["month", "year"] }),
+  amount: integer("amount"), // price per interval in euro cents, before VAT
   currentPeriodEnd: timestamp("current_period_end", { withTimezone: true }),
+  cancelAtPeriodEnd: boolean("cancel_at_period_end").notNull().default(false),
+  stripeEventAt: timestamp("stripe_event_at", { withTimezone: true }), // last subscription event applied; older ones are ignored
   // One-time Pro trial; set means the trial has been used.
   trialEndsAt: timestamp("trial_ends_at", { withTimezone: true }),
   trialReminderSentAt: timestamp("trial_reminder_sent_at", { withTimezone: true }), // shortcut: nothing extends a trial yet; extending one (#17) must clear this so a new reminder goes out
@@ -201,4 +208,10 @@ export const subscriptions = pgTable("subscriptions", {
   complimentaryPlan: text("complimentary_plan", { enum: ["pro", "business"] }),
   complimentaryEndsAt: timestamp("complimentary_ends_at", { withTimezone: true }), // null: no end date
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// Stripe event IDs already applied, so a redelivered webhook changes nothing.
+export const stripeEvents = pgTable("stripe_events", {
+  id: text("id").primaryKey(),
+  receivedAt: timestamp("received_at", { withTimezone: true }).notNull().defaultNow(),
 });

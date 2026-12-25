@@ -13,5 +13,6 @@ export default defineConfig({
     globalSetup: ["./test/global-setup.ts"],
     setupFiles: ["./test/setup.ts"],
     clearMocks: true,
+    testTimeout: 15_000, // real database and storage: files running in parallel can push a test past the 5 s default
   },
 });

@@ -38,6 +38,13 @@
       "body": "Ensuite, {organization} repasse sur l’offre Gratuite : le badge « Propulsé par » revient, et les langues supplémentaires, les photos de plats et l’historique de statistiques étendu sont masqués. Rien n’est supprimé et rien n’est facturé. Changez d’offre quand vous voulez pour garder Pro.",
       "button": "Voir votre offre",
       "ignore": "Vous recevez cet e-mail car vous êtes propriétaire de {organization} sur Menu QR Builder."
+    },
+    "paymentFailed": {
+      "subject": "Échec du paiement pour {organization}",
+      "heading": "Nous n’avons pas pu encaisser votre paiement",
+      "body": "Votre carte a été refusée lors du renouvellement de l’abonnement de {organization}. Stripe réessaiera pendant les deux prochaines semaines : mettez à jour votre carte pour garder votre offre. Si toutes les tentatives échouent, {organization} passe sur l’offre Gratuite. Rien n’est supprimé et vos menus restent en ligne.",
+      "button": "Mettre à jour le paiement",
+      "ignore": "Vous recevez cet e-mail car vous êtes propriétaire de {organization} sur Menu QR Builder."
     }
   },
   "Auth": {
@@ -69,7 +76,8 @@
     "invalidCredentials": "E-mail ou mot de passe incorrect.",
     "continueWithGoogle": "Continuer avec Google",
     "or": "ou",
-    "oauthError": "La connexion Google a échoué. Si vous avez déjà un compte avec cet e-mail, confirmez d'abord votre adresse, puis réessayez."
+    "oauthError": "La connexion Google a échoué. Si vous avez déjà un compte avec cet e-mail, confirmez d'abord votre adresse, puis réessayez.",
+    "agreeToLegal": "En vous inscrivant, vous acceptez les <terms>Conditions d’utilisation</terms> et la <privacy>Politique de confidentialité</privacy>."
   },
   "Dashboard": {
     "title": "Tableau de bord",
@@ -80,7 +88,8 @@
     "home": "Cartes",
     "team": "Équipe",
     "switchOrganization": "Organisation",
-    "plan": "Offre"
+    "plan": "Offre",
+    "settings": "Paramètres"
   },
   "Roles": {
     "owner": "propriétaire",
@@ -129,7 +138,9 @@
     "LIMIT_SEATS": "Votre offre n’inclut pas plus de places d’équipe (les invitations en attente comptent). Un propriétaire peut changer d’offre sur la page Offre ; éditeurs, demandez à un propriétaire.",
     "LIMIT_DISH_PHOTOS": "Les photos de plats sont incluses à partir de l’offre Pro. Un propriétaire peut changer d’offre sur la page Offre ; éditeurs, demandez à un propriétaire.",
     "LIMIT_HISTORY": "Cette période dépasse l’historique de statistiques de votre offre. Un propriétaire peut changer d’offre sur la page Offre ; éditeurs, demandez à un propriétaire.",
-    "TRIAL_UNAVAILABLE": "Votre organisation a déjà utilisé son essai Pro, ou n’est pas sur l’offre Gratuite."
+    "TRIAL_UNAVAILABLE": "Votre organisation a déjà utilisé son essai Pro, ou n’est pas sur l’offre Gratuite.",
+    "CHECKOUT_UNAVAILABLE": "Votre organisation paie déjà une offre ou bénéficie d’une offre offerte. Les changements se font dans Gérer la facturation.",
+    "CONFIRMATION_MISMATCH": "Cela ne correspond pas. Saisissez-le exactement comme indiqué pour confirmer."
   },
   "Catalog": {
     "restaurants": "Vos restaurants",
@@ -282,7 +293,8 @@
       "trial": "Essai Pro jusqu’au {until}",
       "complimentary": "Offerte jusqu’au {until}",
       "complimentaryForever": "Offerte",
-      "subscription": "Abonnement payant"
+      "subscription": "Abonnement payant",
+      "subscriptionEnding": "{plan} jusqu’au {until}, puis Gratuite"
     },
     "usage": "Utilisation",
     "restaurants": "Restaurants",
@@ -300,9 +312,51 @@
     "no": "Non inclus",
     "overLimit": "Au-delà de la limite de votre offre : rien n’est supprimé et vos clients voient toujours tout ce que vous avez publié, mais vous ne pouvez plus rien ajouter tant que vous ne changez pas d’offre ou n’en retirez pas.",
     "upgrade": "Changer d’offre",
-    "comingSoon": "Le paiement en ligne arrive bientôt.",
     "startTrial": "Essayer Pro pendant {days} jours",
     "trialNote": "Sans carte bancaire. Une fois par organisation.",
-    "trialEnded": "Votre essai Pro s’est terminé le {date}."
+    "trialEnded": "Votre essai Pro s’est terminé le {date}.",
+    "paymentFailing": "Votre dernier paiement a échoué. Mettez à jour votre carte dans Gérer la facturation pour garder votre offre ; Stripe réessaie pendant environ deux semaines.",
+    "monthly": "{price}/mois HT",
+    "yearly": "{price}/an HT",
+    "monthlyNoPrice": "Mensuel",
+    "yearlyNoPrice": "Annuel",
+    "vat": "Stripe ajoute la TVA de votre pays au paiement. Les entreprises peuvent saisir un numéro de TVA.",
+    "manageBilling": "Gérer la facturation",
+    "manageBillingNote": "Carte, factures, changement d’offre et résiliation, sur Stripe."
+  },
+  "Settings": {
+    "title": "Paramètres",
+    "organization": "Organisation : {name}",
+    "export": "Télécharger toutes les données (JSON)",
+    "exportNote": "Restaurants, menus, traductions, QR codes, équipe et totaux de scans par jour.",
+    "deleteOrganization": "Supprimer cette organisation",
+    "deleteOrganizationNote": "Supprime immédiatement et définitivement chaque restaurant, menu, QR code, photo et l’équipe. L’abonnement est résilié sans remboursement. Les QR codes imprimés indiqueront que le menu n’est plus disponible.",
+    "typeName": "Saisissez « {name} » pour confirmer",
+    "profile": "Votre profil",
+    "name": "Nom",
+    "email": "E-mail",
+    "memberships": "Organisations",
+    "deleteUser": "Supprimer mon utilisateur",
+    "deleteUserNote": "Vous efface immédiatement et définitivement. Les organisations dont vous êtes le seul membre sont supprimées avec vous. Si vous êtes le dernier propriétaire d’une équipe, nommez d’abord un autre propriétaire.",
+    "typeEmail": "Saisissez {email} pour confirmer"
+  },
+  "Legal": {
+    "terms": {
+      "title": "Conditions d’utilisation",
+      "paragraphs": [
+        "Texte provisoire : l’exploitant doit le remplacer avant le lancement.",
+        "Ces conditions encadrent l’utilisation de Menu QR Builder par les restaurants et leurs équipes : utilisateurs et organisations, offres et paiement, usage acceptable, suspension en cas d’abus, responsabilité et résiliation."
+      ]
+    },
+    "privacy": {
+      "title": "Politique de confidentialité",
+      "paragraphs": [
+        "Texte provisoire : l’exploitant doit le remplacer avant le lancement.",
+        "Ce que nous collectons : votre nom, votre e-mail et le contenu que vous saisissez. Les clients qui consultent un menu public sont comptés anonymement : aucun cookie, compte ni adresse IP n’est conservé pour eux.",
+        "Cookies : uniquement le cookie de session qui vous garde connecté, strictement nécessaire.",
+        "Vos droits : les propriétaires peuvent télécharger et supprimer toutes les données de leur organisation, et chacun peut supprimer son utilisateur, depuis Paramètres. Les données supprimées sont effacées immédiatement ; les sauvegardes expirent selon le calendrier de l’hébergeur.",
+        "Sous-traitants : hébergement, base de données, stockage d’images, envoi d’e-mails et Stripe pour les paiements."
+      ]
+    }
   }
 }

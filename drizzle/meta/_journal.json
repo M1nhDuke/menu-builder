@@ -92,6 +92,20 @@
       "when": 1798165774742,
       "tag": "0012_trial_reminder",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798240799588,
+      "tag": "0013_stripe_billing",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798241890577,
+      "tag": "0014_stripe_subscription_created",
+      "breakpoints": true
     }
   ]
 }

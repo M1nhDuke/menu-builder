@@ -31,7 +31,7 @@ describe("effective plan", () => {
   const now = new Date("2026-06-01T12:00:00Z");
   const later = new Date("2026-07-01T00:00:00Z");
   const earlier = new Date("2026-05-01T00:00:00Z");
-  const none = { plan: null, status: null, trialEndsAt: null, complimentaryPlan: null, complimentaryEndsAt: null };
+  const none = { plan: null, status: null, currentPeriodEnd: null, cancelAtPeriodEnd: false, trialEndsAt: null, complimentaryPlan: null, complimentaryEndsAt: null };
 
   test.for([
     ["no subscription at all", null, { plan: "free", source: "free" }],

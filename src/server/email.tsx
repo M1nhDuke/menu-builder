@@ -3,7 +3,7 @@ import { createTranslator, hasLocale } from "next-intl";
 import { Resend } from "resend";
 import { routing } from "@/i18n/routing";
 
-type EmailKind = "verifyEmail" | "resetPassword" | "invitation" | "trialReminder";
+type EmailKind = "verifyEmail" | "resetPassword" | "invitation" | "trialReminder" | "paymentFailed";
 
 // The language an email goes out in: the given one if the app supports it, else the default.
 export const emailLocale = (locale: string | null | undefined) => (hasLocale(routing.locales, locale) ? locale : routing.defaultLocale);

@@ -9,7 +9,8 @@ export async function GET(request: Request, { params }: RouteContext<"/q/[code]"
   const { code } = await params;
   const ctx = { db, actor: null };
   const target = await resolveQrCode(ctx, code);
-  if (!target) return new Response("Not found", { status: 404 });
+  // A deleted organization's printed codes land here; the guest's language isn't known yet, so both.
+  if (!target) return new Response("This menu is no longer available.\nCe menu n’est plus disponible.", { status: 404, headers: { "content-type": "text/plain; charset=utf-8" } });
 
   const h = request.headers;
   const prefetch = [h.get("purpose"), h.get("sec-purpose"), h.get("next-router-prefetch")].some((v) => v && /prefetch|1/.test(v));

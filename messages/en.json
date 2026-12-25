@@ -38,6 +38,13 @@
       "body": "When it ends, {organization} goes back to Free: the “Powered by” badge returns, and extra languages, dish photos and longer analytics history are hidden. Nothing is deleted and nothing is charged. Upgrade any time to keep Pro.",
       "button": "See your plan",
       "ignore": "You’re receiving this because you own {organization} on Menu QR Builder."
+    },
+    "paymentFailed": {
+      "subject": "Payment failed for {organization}",
+      "heading": "We couldn’t take your payment",
+      "body": "Your card was declined when renewing {organization}’s subscription. Stripe will retry over the next two weeks: update your card to keep your plan. If every retry fails, {organization} moves to Free. Nothing is deleted and your menus stay online.",
+      "button": "Update payment details",
+      "ignore": "You’re receiving this because you own {organization} on Menu QR Builder."
     }
   },
   "Auth": {
@@ -69,7 +76,8 @@
     "invalidCredentials": "Incorrect email or password.",
     "continueWithGoogle": "Continue with Google",
     "or": "or",
-    "oauthError": "Google sign-in failed. If you already have an account with this email, confirm your email address first, then try again."
+    "oauthError": "Google sign-in failed. If you already have an account with this email, confirm your email address first, then try again.",
+    "agreeToLegal": "By signing up you agree to the <terms>Terms</terms> and the <privacy>Privacy Policy</privacy>."
   },
   "Dashboard": {
     "title": "Dashboard",
@@ -80,7 +88,8 @@
     "home": "Menus",
     "team": "Team",
     "switchOrganization": "Organization",
-    "plan": "Plan"
+    "plan": "Plan",
+    "settings": "Settings"
   },
   "Roles": {
     "owner": "owner",
@@ -129,7 +138,9 @@
     "LIMIT_SEATS": "Your plan includes no more team seats (pending invitations count). An owner can upgrade on the Plan page; editors, ask an owner.",
     "LIMIT_DISH_PHOTOS": "Dish photos are included from the Pro plan. An owner can upgrade on the Plan page; editors, ask an owner.",
     "LIMIT_HISTORY": "This period is beyond your plan’s analytics history. An owner can upgrade on the Plan page; editors, ask an owner.",
-    "TRIAL_UNAVAILABLE": "Your organization has already used its Pro trial, or is not on Free."
+    "TRIAL_UNAVAILABLE": "Your organization has already used its Pro trial, or is not on Free.",
+    "CHECKOUT_UNAVAILABLE": "Your organization already pays for a plan or has a complimentary plan. Changes go through Manage billing.",
+    "CONFIRMATION_MISMATCH": "That doesn’t match. Type it exactly as shown to confirm."
   },
   "Catalog": {
     "restaurants": "Your restaurants",
@@ -282,7 +293,8 @@
       "trial": "Pro trial until {until}",
       "complimentary": "Complimentary until {until}",
       "complimentaryForever": "Complimentary",
-      "subscription": "Paid subscription"
+      "subscription": "Paid subscription",
+      "subscriptionEnding": "{plan} until {until}, then Free"
     },
     "usage": "Usage",
     "restaurants": "Restaurants",
@@ -300,9 +312,51 @@
     "no": "Not included",
     "overLimit": "Over your plan’s limit: nothing is deleted and guests still see everything you published, but you can’t add more until you upgrade or remove some.",
     "upgrade": "Upgrade",
-    "comingSoon": "Online payment is coming soon.",
     "startTrial": "Start {days}-day Pro trial",
     "trialNote": "No card needed. Once per organization.",
-    "trialEnded": "Your Pro trial ended on {date}."
+    "trialEnded": "Your Pro trial ended on {date}.",
+    "paymentFailing": "Your last payment failed. Update your card in Manage billing to keep your plan; Stripe retries for about two weeks.",
+    "monthly": "{price}/month + VAT",
+    "yearly": "{price}/year + VAT",
+    "monthlyNoPrice": "Monthly",
+    "yearlyNoPrice": "Yearly",
+    "vat": "Stripe adds VAT for your country at checkout. Businesses can enter a VAT ID.",
+    "manageBilling": "Manage billing",
+    "manageBillingNote": "Card, invoices, plan changes and cancellation, on Stripe."
+  },
+  "Settings": {
+    "title": "Settings",
+    "organization": "Organization: {name}",
+    "export": "Download all data (JSON)",
+    "exportNote": "Restaurants, menus, translations, QR codes, team and daily scan totals.",
+    "deleteOrganization": "Delete this organization",
+    "deleteOrganizationNote": "Deletes every restaurant, menu, QR code, photo and the team, at once and for good. The subscription is canceled without a refund. Printed QR codes will say the menu is no longer available.",
+    "typeName": "Type “{name}” to confirm",
+    "profile": "Your profile",
+    "name": "Name",
+    "email": "Email",
+    "memberships": "Organizations",
+    "deleteUser": "Delete my user",
+    "deleteUserNote": "Erases you, at once and for good. Organizations where you are the only member are deleted with you. If you are the last owner of a team, make someone else owner first.",
+    "typeEmail": "Type {email} to confirm"
+  },
+  "Legal": {
+    "terms": {
+      "title": "Terms of Service",
+      "paragraphs": [
+        "Placeholder: the operator must replace this text before launch.",
+        "These terms govern the use of Menu QR Builder by restaurants and their teams: users and organizations, plans and payment, acceptable use, suspension for abuse, liability and termination."
+      ]
+    },
+    "privacy": {
+      "title": "Privacy Policy",
+      "paragraphs": [
+        "Placeholder: the operator must replace this text before launch.",
+        "What we collect: your name, email and the content you enter. Guests reading a public menu are counted anonymously; no cookies, accounts or IP addresses are stored for them.",
+        "Cookies: only the session cookie that keeps you signed in, which is strictly necessary.",
+        "Your rights: owners can download all of their organization's data and delete it, and anyone can delete their user, from Settings. Deleted data is erased at once; backups expire on the hosting provider's schedule.",
+        "Processors: hosting, database, image storage, email delivery and Stripe for payments."
+      ]
+    }
   }
 }

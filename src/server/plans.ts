@@ -11,15 +11,19 @@ import { DomainError } from "./errors";
 
 // --- Effective plan: complimentary > paid subscription in good standing > trial > Free.
 
-type SubscriptionState = Pick<typeof subscriptions.$inferSelect, "plan" | "status" | "trialEndsAt" | "complimentaryPlan" | "complimentaryEndsAt">;
+type SubscriptionState = Pick<
+  typeof subscriptions.$inferSelect,
+  "plan" | "status" | "currentPeriodEnd" | "cancelAtPeriodEnd" | "trialEndsAt" | "complimentaryPlan" | "complimentaryEndsAt"
+>;
 export type EffectivePlan = { plan: PlanId; source: "free" | "complimentary" | "trial" | "subscription"; until?: Date | null };
 
 // past_due keeps the plan while the payment provider retries; canceled/unpaid end it.
 const GOOD_STANDING = new Set(["active", "trialing", "past_due"]);
+export const inGoodStanding = (status: string | null | undefined) => !!status && GOOD_STANDING.has(status);
 
 export function resolveEffectivePlan(sub: SubscriptionState | null, now = new Date()): EffectivePlan {
   if (sub?.complimentaryPlan && (!sub.complimentaryEndsAt || sub.complimentaryEndsAt > now)) return { plan: sub.complimentaryPlan, source: "complimentary", until: sub.complimentaryEndsAt };
-  if (sub?.plan && sub.status && GOOD_STANDING.has(sub.status)) return { plan: sub.plan, source: "subscription" };
+  if (sub?.plan && inGoodStanding(sub.status)) return { plan: sub.plan, source: "subscription", until: sub.cancelAtPeriodEnd ? sub.currentPeriodEnd : null };
   if (sub?.trialEndsAt && sub.trialEndsAt > now) return { plan: "pro", source: "trial", until: sub.trialEndsAt };
   return { plan: "free", source: "free" };
 }
@@ -27,8 +31,11 @@ export function resolveEffectivePlan(sub: SubscriptionState | null, now = new Da
 export async function effectivePlanOf(db: Ctx["db"], orgId: string) {
   const [sub] = await db.select().from(subscriptions).where(eq(subscriptions.organizationId, orgId));
   const effective = resolveEffectivePlan(sub ?? null);
-  return { ...effective, limits: PLANS[effective.plan], trialEndsAt: sub?.trialEndsAt ?? null };
+  return { ...effective, limits: PLANS[effective.plan], subscription: sub ?? null };
 }
+
+// Checkout is for organizations not already paying or on a complimentary plan; changes go through the billing portal.
+export const canCheckout = (effective: EffectivePlan) => effective.source === "free" || effective.source === "trial";
 
 export const limitsOf = async (db: Ctx["db"], orgId: string) => (await effectivePlanOf(db, orgId)).limits;
 
@@ -110,7 +117,7 @@ export function publicView(limits: PlanLimits, restaurant: { defaultLocale: stri
 
 // --- Plan changes
 
-async function refreshOrganizationMenus(db: Ctx["db"], orgIds: string[]) {
+export async function refreshOrganizationMenus(db: Ctx["db"], orgIds: string[]) {
   if (!orgIds.length) return;
   const rows = await db.select({ id: restaurants.id }).from(restaurants).where(inArray(restaurants.organizationId, orgIds));
   for (const r of rows) revalidateRestaurant(r.id);
@@ -128,11 +135,30 @@ export async function grantComplimentaryPlan(ctx: Ctx, orgId: string, plan: "pro
   await refreshOrganizationMenus(ctx.db, [orgId]);
 }
 
+// Emails every owner of an organization, each in their language, with a button to the Plan page.
+export async function emailOwnersAboutPlan(
+  db: Ctx["db"],
+  orgId: string,
+  kind: "trialReminder" | "paymentFailed",
+  values: (locale: string) => Record<string, string> = () => ({}),
+) {
+  const owners = await db
+    .select({ email: user.email, locale: user.locale, organization: organization.name })
+    .from(member)
+    .innerJoin(user, eq(user.id, member.userId))
+    .innerJoin(organization, eq(organization.id, member.organizationId))
+    .where(and(eq(member.organizationId, orgId), eq(member.role, "owner")));
+  for (const owner of owners) {
+    const locale = emailLocale(owner.locale);
+    await sendEmail(kind, { to: owner.email, locale, url: appUrl(`/${locale}/dashboard/plan`), values: { organization: owner.organization, ...values(locale) } });
+  }
+}
+
 // Once per organization, strictly, and only from Free (a past, canceled subscription does not count).
 export async function startTrial(ctx: Ctx) {
   const { orgId } = await requireOwner(ctx);
-  const { source, trialEndsAt: usedUntil } = await effectivePlanOf(ctx.db, orgId);
-  if (source !== "free" || usedUntil) throw new DomainError("TRIAL_UNAVAILABLE");
+  const { source, subscription } = await effectivePlanOf(ctx.db, orgId);
+  if (source !== "free" || subscription?.trialEndsAt) throw new DomainError("TRIAL_UNAVAILABLE");
   const trialEndsAt = new Date(Date.now() + TRIAL.days * 86_400_000);
   // The `where` makes a second start (even a simultaneous one) update nothing.
   const started = await ctx.db
@@ -167,18 +193,10 @@ export async function sendTrialReminders(ctx: Ctx, now = new Date()) {
       .returning({ orgId: subscriptions.organizationId });
     if (!claimed.length) continue;
     try {
-      const owners = await ctx.db
-        .select({ email: user.email, locale: user.locale, organization: organization.name })
-        .from(member)
-        .innerJoin(user, eq(user.id, member.userId))
-        .innerJoin(organization, eq(organization.id, member.organizationId))
-        .where(and(eq(member.organizationId, sub.organizationId), eq(member.role, "owner")));
-      for (const owner of owners) {
-        const locale = emailLocale(owner.locale);
-        // shortcut: the date is shown in UTC (organizations have no time zone); use the restaurant's if a day off ever matters.
-        const date = new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(sub.trialEndsAt!);
-        await sendEmail("trialReminder", { to: owner.email, locale, url: appUrl(`/${locale}/dashboard/plan`), values: { date, organization: owner.organization } });
-      }
+      // shortcut: the date is shown in UTC (organizations have no time zone); use the restaurant's if a day off ever matters.
+      await emailOwnersAboutPlan(ctx.db, sub.organizationId, "trialReminder", (locale) => ({
+        date: new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(sub.trialEndsAt!),
+      }));
     } catch (e) {
       // One failing organization must not hold back the others.
       console.error(`[trial reminder] ${sub.organizationId}`, e);
@@ -210,8 +228,15 @@ export async function refreshExpiredPlans(ctx: Ctx, now = new Date()) {
 
 export async function getPlanUsage(ctx: Ctx) {
   const { orgId } = await requireOwner(ctx);
-  const { limits, ...effective } = await effectivePlanOf(ctx.db, orgId);
-  const canStartTrial = effective.source === "free" && !effective.trialEndsAt;
+  const { limits, subscription: sub, ...effective } = await effectivePlanOf(ctx.db, orgId);
+  const billing = {
+    trialEndsAt: sub?.trialEndsAt ?? null,
+    canStartTrial: effective.source === "free" && !sub?.trialEndsAt,
+    canCheckout: canCheckout(effective),
+    hasBillingPortal: !!sub?.stripeCustomerId,
+    cancelAtPeriodEnd: effective.source === "subscription" && sub!.cancelAtPeriodEnd,
+    paymentFailing: effective.source === "subscription" && sub!.status === "past_due",
+  };
   const owned = await ctx.db
     .select({ id: restaurants.id, name: restaurants.name, enabledLocales: restaurants.enabledLocales })
     .from(restaurants)
@@ -231,6 +256,6 @@ export async function getPlanUsage(ctx: Ctx) {
     ),
   };
   const counts = [usage.restaurants, usage.seats, ...usage.perRestaurant.flatMap((r) => [r.menus, r.dishes, r.languages])];
-  return { ...effective, limits, canStartTrial, ...usage, overLimit: counts.some((c) => c.used > c.limit) };
+  return { ...effective, limits, ...billing, ...usage, overLimit: counts.some((c) => c.used > c.limit) };
 }
 

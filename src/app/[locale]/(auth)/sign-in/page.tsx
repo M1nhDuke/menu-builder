@@ -58,6 +58,13 @@ function SignIn() {
         <hr className="flex-1" />
       </div>
       <GoogleButton callbackURL={destination} />
+      {/* Google can create a new user from here too, so the same notice as on sign-up. */}
+      <p className="text-center text-xs text-zinc-500">
+        {t.rich("agreeToLegal", {
+          terms: (chunks) => <Link href="/terms" className="underline">{chunks}</Link>,
+          privacy: (chunks) => <Link href="/privacy" className="underline">{chunks}</Link>,
+        })}
+      </p>
       <div className="flex flex-col gap-2 text-sm">
         <Link href="/forgot-password" className="underline">{t("forgotPassword")}</Link>
         <p>

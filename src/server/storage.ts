@@ -1,4 +1,4 @@
-import { DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, NotFound, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, ListObjectsV2Command, NotFound, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 // S3-compatible object storage: SeaweedFS locally, Cloudflare R2 in production.
@@ -42,6 +42,16 @@ export async function deleteObjects(keys: (string | null | undefined)[]) {
     // Best effort: a failed delete leaves an orphan object, never a broken menu.
     await client.send(new DeleteObjectCommand({ Bucket: bucket(), Key: key })).catch((e) => console.error(`[storage] delete ${key}:`, e));
   }
+}
+
+// Every object under a prefix, including uploads that were never attached (a deleted restaurant's folder).
+export async function deleteFolder(prefix: string) {
+  let token: string | undefined;
+  do {
+    const page = await client.send(new ListObjectsV2Command({ Bucket: bucket(), Prefix: prefix, ContinuationToken: token }));
+    await deleteObjects((page.Contents ?? []).map((o) => o.Key));
+    token = page.NextContinuationToken;
+  } while (token);
 }
 
 export function publicUrl(key: string | null) {

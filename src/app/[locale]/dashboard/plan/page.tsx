@@ -3,10 +3,11 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ActionForm } from "@/components/action-form";
 import { TRIAL } from "@/lib/plans";
+import { getPlanPrices } from "@/server/billing";
 import { DomainError } from "@/server/errors";
 import { getPlanUsage } from "@/server/plans";
 import { requireSession } from "@/server/session";
-import { startTrialAction } from "./actions";
+import { billingPortalAction, checkoutAction, startTrialAction } from "./actions";
 
 export default function PlanPage() {
   return (
@@ -25,7 +26,12 @@ async function Plan() {
   const [t, format, locale] = await Promise.all([getTranslations("Plan"), getFormatter(), getLocale()]);
   const until = usage.until ? format.dateTime(usage.until, { dateStyle: "long" }) : null;
   const source =
-    usage.source === "complimentary" && !until ? t("source.complimentaryForever") : t(`source.${usage.source}`, { until: until ?? "" });
+    usage.source === "complimentary" && !until
+      ? t("source.complimentaryForever")
+      : usage.cancelAtPeriodEnd
+        ? t("source.subscriptionEnding", { plan: t(`plans.${usage.plan}`), until: until ?? "" })
+        : t(`source.${usage.source}`, { until: until ?? "" });
+  const prices = usage.canCheckout ? await getPlanPrices() : null;
 
   const bars = [
     { label: t("restaurants"), ...usage.restaurants },
@@ -52,6 +58,7 @@ async function Plan() {
           <span className="order-last text-sm text-zinc-500">{t("trialNote")}</span>
         </ActionForm>
       )}
+      {usage.paymentFailing && <p className="rounded-md bg-amber-50 p-3 text-sm text-amber-900">{t("paymentFailing")}</p>}
       {usage.overLimit && <p className="rounded-md bg-amber-50 p-3 text-sm text-amber-900">{t("overLimit")}</p>}
 
       <section className="flex flex-col gap-3">
@@ -80,12 +87,28 @@ async function Plan() {
         <p>{t("history", { days: usage.limits.historyDays })}</p>
       </section>
 
-      {usage.plan !== "business" && (
-        <div className="flex items-center gap-3">
-          {/* shortcut: no checkout yet, so owners cannot upgrade themselves; enable when Stripe checkout lands (#15) */}
-          <button type="button" disabled className="rounded-md bg-zinc-900 px-4 py-2 text-sm text-white opacity-50">{t("upgrade")}</button>
-          <span className="text-sm text-zinc-500">{t("comingSoon")}</span>
-        </div>
+      {usage.canCheckout && (
+        <section className="flex flex-col gap-3">
+          <h2 className="font-semibold">{t("upgrade")}</h2>
+          {(["pro", "business"] as const).map((plan) => (
+            <div key={plan} className="flex flex-wrap items-center gap-3">
+              <span className="w-20 font-medium">{t(`plans.${plan}`)}</span>
+              {(["month", "year"] as const).map((interval) => {
+                const price = prices?.[plan][interval];
+                const amount = price && format.number(price.amount / 100, { style: "currency", currency: price.currency });
+                return (
+                  <ActionForm key={interval} action={checkoutAction.bind(null, locale, plan, interval)} submit={amount ? t(`${interval}ly`, { price: amount }) : t(`${interval}lyNoPrice`)} />
+                );
+              })}
+            </div>
+          ))}
+          <p className="text-sm text-zinc-500">{t("vat")}</p>
+        </section>
+      )}
+      {usage.hasBillingPortal && (
+        <ActionForm action={billingPortalAction.bind(null, locale)} submit={t("manageBilling")} className="flex flex-wrap items-center gap-3">
+          <span className="order-last text-sm text-zinc-500">{t("manageBillingNote")}</span>
+        </ActionForm>
       )}
     </>
   );

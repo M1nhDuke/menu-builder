@@ -58,6 +58,12 @@ function SignUp() {
         <hr className="flex-1" />
       </div>
       <GoogleButton callbackURL={destination} />
+      <p className="text-center text-xs text-zinc-500">
+        {t.rich("agreeToLegal", {
+          terms: (chunks) => <Link href="/terms" className="underline">{chunks}</Link>,
+          privacy: (chunks) => <Link href="/privacy" className="underline">{chunks}</Link>,
+        })}
+      </p>
       <p className="text-sm">
         {t("haveAccount")}{" "}
         <Link href={next ? `/sign-in?next=${encodeURIComponent(next)}` : "/sign-in"} className="underline">{t("signInSubmit")}</Link>
