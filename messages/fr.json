@@ -109,6 +109,32 @@
     "INVITATION_INVALID": "Cette invitation est invalide, déjà utilisée ou expirée.",
     "EMAIL_MISMATCH": "Cette invitation a été envoyée à une autre adresse e-mail.",
     "SLUG_TAKEN": "Cette adresse est déjà prise.",
-    "VALIDATION": "Vérifiez le formulaire et réessayez."
+    "VALIDATION": "Vérifiez le formulaire et réessayez.",
+    "INVALID_PRICE": "Saisissez un prix comme 12,50."
+  },
+  "Catalog": {
+    "restaurants": "Vos restaurants",
+    "newRestaurant": "Nouveau restaurant",
+    "name": "Nom",
+    "slug": "Adresse web",
+    "slugHint": "Votre carte sera sur /m/votre-adresse (minuscules, chiffres, tirets).",
+    "currency": "Devise",
+    "defaultLocale": "Langue de la carte",
+    "create": "Créer",
+    "save": "Enregistrer",
+    "saved": "Enregistré.",
+    "settings": "Paramètres du restaurant",
+    "viewPublic": "Voir la carte publique",
+    "menus": "Cartes",
+    "addMenu": "Ajouter une carte",
+    "menuName": "Nom de la carte (ex. Déjeuner)",
+    "addSection": "Ajouter une rubrique",
+    "sectionName": "Nom de la rubrique (ex. Entrées)",
+    "addItem": "Ajouter un plat",
+    "itemName": "Plat",
+    "description": "Description",
+    "price": "Prix",
+    "delete": "Supprimer",
+    "noRestaurants": "Aucun restaurant pour l'instant. Créez le premier ci-dessous."
   }
 }

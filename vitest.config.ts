@@ -11,5 +11,7 @@ export default defineConfig({
     // Point the app's db module at the test database.
     env: { DATABASE_URL: process.env.TEST_DATABASE_URL! },
     globalSetup: ["./test/global-setup.ts"],
+    setupFiles: ["./test/setup.ts"],
+    clearMocks: true,
   },
 });

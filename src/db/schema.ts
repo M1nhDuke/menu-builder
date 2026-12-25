@@ -1,4 +1,5 @@
-import { pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { integer, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { organization } from "./auth-schema";
 
 // Languages menu content can be written in. Adding one is a data change, not a migration.
 export const locales = pgTable("locales", {
@@ -8,3 +9,105 @@ export const locales = pgTable("locales", {
 });
 
 export * from "./auth-schema";
+
+// --- Menu catalog: restaurant → menu → section → item → price ---
+// Translatable text lives in *_translations rows keyed by (entity, locale).
+
+const id = () => uuid("id").primaryKey().defaultRandom();
+const position = () => integer("position").notNull();
+const localeRef = () => text("locale").notNull().references(() => locales.code);
+
+export const restaurants = pgTable("restaurants", {
+  id: id(),
+  organizationId: text("organization_id")
+    .notNull()
+    .references(() => organization.id, { onDelete: "cascade" }),
+  slug: text("slug").notNull().unique(),
+  name: text("name").notNull(),
+  currency: text("currency").notNull(), // ISO 4217
+  defaultLocale: text("default_locale").notNull().references(() => locales.code),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const menus = pgTable("menus", {
+  id: id(),
+  restaurantId: uuid("restaurant_id")
+    .notNull()
+    .references(() => restaurants.id, { onDelete: "cascade" }),
+  position: position(),
+});
+
+export const menuTranslations = pgTable(
+  "menu_translations",
+  {
+    menuId: uuid("menu_id")
+      .notNull()
+      .references(() => menus.id, { onDelete: "cascade" }),
+    locale: localeRef(),
+    name: text("name").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.menuId, t.locale] })],
+);
+
+export const sections = pgTable("sections", {
+  id: id(),
+  menuId: uuid("menu_id")
+    .notNull()
+    .references(() => menus.id, { onDelete: "cascade" }),
+  position: position(),
+});
+
+export const sectionTranslations = pgTable(
+  "section_translations",
+  {
+    sectionId: uuid("section_id")
+      .notNull()
+      .references(() => sections.id, { onDelete: "cascade" }),
+    locale: localeRef(),
+    name: text("name").notNull(),
+    description: text("description"),
+  },
+  (t) => [primaryKey({ columns: [t.sectionId, t.locale] })],
+);
+
+export const items = pgTable("items", {
+  id: id(),
+  sectionId: uuid("section_id")
+    .notNull()
+    .references(() => sections.id, { onDelete: "cascade" }),
+  position: position(),
+});
+
+export const itemTranslations = pgTable(
+  "item_translations",
+  {
+    itemId: uuid("item_id")
+      .notNull()
+      .references(() => items.id, { onDelete: "cascade" }),
+    locale: localeRef(),
+    name: text("name").notNull(),
+    description: text("description"),
+  },
+  (t) => [primaryKey({ columns: [t.itemId, t.locale] })],
+);
+
+export const itemPrices = pgTable("item_prices", {
+  id: id(),
+  itemId: uuid("item_id")
+    .notNull()
+    .references(() => items.id, { onDelete: "cascade" }),
+  position: position(),
+  amount: integer("amount").notNull(), // minor units of the restaurant's currency
+});
+
+export const itemPriceTranslations = pgTable(
+  "item_price_translations",
+  {
+    priceId: uuid("price_id")
+      .notNull()
+      .references(() => itemPrices.id, { onDelete: "cascade" }),
+    locale: localeRef(),
+    label: text("label").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.priceId, t.locale] })],
+);

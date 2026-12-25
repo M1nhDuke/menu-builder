@@ -150,3 +150,10 @@ export async function removeMember(ctx: Ctx, memberId: string) {
     await tx.delete(member).where(eq(member.id, id));
   });
 }
+
+// Any member (owner or editor) may manage the organization's menus.
+export async function requireMember(ctx: Ctx) {
+  const actor = actorOf(ctx);
+  if (!(await roleOf(ctx, actor.userId, actor.orgId))) throw new DomainError("FORBIDDEN");
+  return actor;
+}
