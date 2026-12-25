@@ -5,31 +5,11 @@ import { invitation, member, organization, user } from "@/db/schema";
 import { routing } from "@/i18n/routing";
 import type { Ctx } from "./context";
 import { sendEmail } from "./email";
+import { actorOf, requireOwner, roleOf, ROLES } from "./access";
 import { DomainError } from "./errors";
 
-export const ROLES = ["owner", "editor"] as const;
-export type Role = (typeof ROLES)[number];
 const INVITATION_DAYS = 7;
 
-function actorOf(ctx: Ctx) {
-  if (!ctx.actor) throw new DomainError("FORBIDDEN");
-  return ctx.actor;
-}
-
-async function roleOf(ctx: Ctx, userId: string, orgId: string) {
-  const [row] = await ctx.db
-    .select({ role: member.role })
-    .from(member)
-    .where(and(eq(member.userId, userId), eq(member.organizationId, orgId)));
-  return row?.role as Role | undefined;
-}
-
-// Team and billing actions are owner-only; editors only manage menus.
-export async function requireOwner(ctx: Ctx) {
-  const actor = actorOf(ctx);
-  if ((await roleOf(ctx, actor.userId, actor.orgId)) !== "owner") throw new DomainError("FORBIDDEN");
-  return actor;
-}
 
 const inviteInput = z.object({
   email: z.email().transform((e) => e.toLowerCase()),
@@ -81,6 +61,7 @@ export async function acceptInvitation(ctx: Ctx, invitationId: string) {
 
     const [me] = await tx.select({ email: user.email }).from(user).where(eq(user.id, actor.userId));
     if (me?.email.toLowerCase() !== invite.email) throw new DomainError("EMAIL_MISMATCH");
+    if (await roleOf({ ...ctx, db: tx }, actor.userId, invite.organizationId)) throw new DomainError("ALREADY_MEMBER");
 
     await tx.insert(member).values({
       id: randomUUID(),
@@ -149,11 +130,4 @@ export async function removeMember(ctx: Ctx, memberId: string) {
     if (isLastOwner) throw new DomainError("LAST_OWNER");
     await tx.delete(member).where(eq(member.id, id));
   });
-}
-
-// Any member (owner or editor) may manage the organization's menus.
-export async function requireMember(ctx: Ctx) {
-  const actor = actorOf(ctx);
-  if (!(await roleOf(ctx, actor.userId, actor.orgId))) throw new DomainError("FORBIDDEN");
-  return actor;
 }

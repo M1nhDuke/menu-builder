@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { DomainError } from "@/server/errors";
 import { requireSession } from "@/server/session";
-import { listTeam, ROLES } from "@/server/team";
+import { ROLES, type Role } from "@/server/access";
+import { listTeam } from "@/server/team";
 import { InviteForm, MemberRow } from "./team-forms";
 
 export default function TeamPage() {
@@ -26,7 +27,7 @@ async function Team() {
     getFormatter(),
     getLocale(),
   ]);
-  const roleLabels = Object.fromEntries(ROLES.map((r) => [r, tRoles(r)]));
+  const roleLabels = Object.fromEntries(ROLES.map((r) => [r, tRoles(r)])) as Record<Role, string>;
 
   return (
     <>
@@ -56,7 +57,7 @@ async function Team() {
           <ul className="flex flex-col gap-1 text-sm">
             {team.invitations.map((i) => (
               <li key={i.id}>
-                {i.email} · {roleLabels[i.role ?? "editor"]} · {t("expires", { date: format.dateTime(i.expiresAt, { dateStyle: "medium" }) })}
+                {i.email} · {roleLabels[(i.role ?? "editor") as Role]} · {t("expires", { date: format.dateTime(i.expiresAt, { dateStyle: "medium" }) })}
               </li>
             ))}
           </ul>

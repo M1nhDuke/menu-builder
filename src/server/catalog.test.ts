@@ -25,7 +25,7 @@ describe("menu catalog", () => {
     const restaurantId = await createRestaurant(owner.ctx, bistro);
     const menuId = await createMenu(owner.ctx, { restaurantId, name: "Carte" });
     const sectionId = await createSection(owner.ctx, { menuId, name: "Entrées" });
-    await createItem(owner.ctx, { sectionId, name: "Soupe à l'oignon", description: "Gratinée", price: 850 });
+    await createItem(owner.ctx, { sectionId, name: "Soupe à l'oignon", description: "Gratinée", price: "8,50" });
 
     expect(await getPublicMenu(ctx, "le-bistro")).toMatchObject({
       name: "Le Bistro",
@@ -57,7 +57,7 @@ describe("menu catalog", () => {
     const restaurantId = await createRestaurant(owner.ctx, { ...bistro, slug });
     const menuId = await createMenu(owner.ctx, { restaurantId, name: "Carte" });
     const sectionId = await createSection(owner.ctx, { menuId, name: "Plats" });
-    const itemId = await createItem(owner.ctx, { sectionId, name: "Steak frites", price: 1900 });
+    const itemId = await createItem(owner.ctx, { sectionId, name: "Steak frites", price: "19" });
     return { owner, restaurantId, menuId, sectionId, itemId };
   }
 
@@ -86,8 +86,8 @@ describe("menu catalog", () => {
 
   test("edits and deletions show on the public menu", async ({ ctx }) => {
     const { owner, sectionId, itemId } = await restaurantWithItem(ctx);
-    await updateItem(owner.ctx, itemId, { name: "Steak frites maison", price: 2100 });
-    await createItem(owner.ctx, { sectionId, name: "Tartare", price: 1800 });
+    await updateItem(owner.ctx, itemId, { name: "Steak frites maison", price: "21.00" });
+    await createItem(owner.ctx, { sectionId, name: "Tartare", price: "18" });
 
     const items = async () => (await getPublicMenu(ctx, "le-bistro"))!.menus[0].sections[0].items;
     expect(await items()).toMatchObject([
@@ -99,13 +99,33 @@ describe("menu catalog", () => {
     expect((await items()).map((i) => i.name)).toEqual(["Tartare"]);
   });
 
-  test("editors can manage menus", async ({ ctx }) => {
-    const { owner, sectionId } = await restaurantWithItem(ctx);
+  test("editors manage menus but not restaurants", async ({ ctx }) => {
+    const { owner, restaurantId, sectionId } = await restaurantWithItem(ctx);
     const editor = await createTestOwner(ctx);
     await acceptInvitation(editor.ctx, await inviteMember(owner.ctx, { email: editor.email, role: "editor", locale: "en" }));
+    const editorCtx = actingAs(ctx, editor.id, owner.orgId);
 
-    await createItem(actingAs(ctx, editor.id, owner.orgId), { sectionId, name: "Crème brûlée", price: 700 });
+    await createItem(editorCtx, { sectionId, name: "Crème brûlée", price: "7" });
     expect((await getPublicMenu(ctx, "le-bistro"))!.menus[0].sections[0].items).toHaveLength(2);
+
+    await expect(createRestaurant(editorCtx, { ...bistro, slug: "editor-made" })).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(updateRestaurant(editorCtx, restaurantId, { ...bistro, slug: "moved" })).rejects.toMatchObject({ code: "FORBIDDEN" });
+  });
+
+  test("prices are parsed with the restaurant's currency", async ({ ctx }) => {
+    const owner = await createTestOwner(ctx);
+    const restaurantId = await createRestaurant(owner.ctx, { ...bistro, slug: "sushi-bar", currency: "JPY" });
+    const sectionId = await createSection(owner.ctx, { menuId: await createMenu(owner.ctx, { restaurantId, name: "Menu" }), name: "Sushi" });
+
+    await createItem(owner.ctx, { sectionId, name: "Maki", price: "1500" });
+    expect((await getPublicMenu(ctx, "sushi-bar"))!.menus[0].sections[0].items[0].prices).toEqual([{ amount: 1500, label: null }]);
+    await expect(createItem(owner.ctx, { sectionId, name: "Nigiri", price: "15.50" })).rejects.toMatchObject({ code: "INVALID_PRICE" });
+    await expect(createItem(owner.ctx, { sectionId, name: "Nigiri", price: "abc" })).rejects.toMatchObject({ code: "INVALID_PRICE" });
+  });
+
+  test("the menu language must be a supported one", async ({ ctx }) => {
+    const owner = await createTestOwner(ctx);
+    await expect(createRestaurant(owner.ctx, { ...bistro, defaultLocale: "xx" })).rejects.toMatchObject({ code: "INVALID_LOCALE" });
   });
 
   test("other organizations can neither see nor change a restaurant", async ({ ctx }) => {
@@ -115,8 +135,8 @@ describe("menu catalog", () => {
     expect(await listRestaurants(outsider.ctx)).toEqual([]);
     await expect(getRestaurantForEditor(outsider.ctx, restaurantId)).rejects.toMatchObject({ code: "NOT_FOUND" });
     await expect(updateRestaurant(outsider.ctx, restaurantId, { ...bistro, slug: "stolen" })).rejects.toMatchObject({ code: "NOT_FOUND" });
-    await expect(createItem(outsider.ctx, { sectionId, name: "x", price: 1 })).rejects.toMatchObject({ code: "NOT_FOUND" });
-    await expect(updateItem(outsider.ctx, itemId, { name: "x", price: 1 })).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await expect(createItem(outsider.ctx, { sectionId, name: "x", price: "1" })).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await expect(updateItem(outsider.ctx, itemId, { name: "x", price: "1" })).rejects.toMatchObject({ code: "NOT_FOUND" });
     await expect(deleteItem(outsider.ctx, itemId)).rejects.toMatchObject({ code: "NOT_FOUND" });
   });
 

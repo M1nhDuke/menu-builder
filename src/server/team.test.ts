@@ -62,6 +62,17 @@ describe("team invites", () => {
     await expect(acceptInvitation(invitee.ctx, id)).rejects.toMatchObject({ code: "INVITATION_INVALID" });
   });
 
+  test("accepting a second invitation to the same organization is refused", async ({ ctx }) => {
+    const owner = await createTestOwner(ctx);
+    const invitee = await createTestOwner(ctx);
+    const first = await inviteMember(owner.ctx, { email: invitee.email, role: "owner", locale: "en" });
+    const second = await inviteMember(owner.ctx, { email: invitee.email, role: "owner", locale: "en" });
+    await acceptInvitation(invitee.ctx, first);
+
+    await expect(acceptInvitation(invitee.ctx, second)).rejects.toMatchObject({ code: "ALREADY_MEMBER" });
+    expect((await listTeam(owner.ctx)).members.filter((m) => m.userId === invitee.id)).toHaveLength(1);
+  });
+
   test("inviting an existing member is refused", async ({ ctx }) => {
     const { owner, editor } = await ownerWithEditor(ctx);
     await expect(inviteMember(owner.ctx, { email: editor.email, role: "owner", locale: "en" })).rejects.toMatchObject({ code: "ALREADY_MEMBER" });

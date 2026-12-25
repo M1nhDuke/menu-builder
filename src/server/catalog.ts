@@ -6,23 +6,25 @@ import {
   itemPriceTranslations,
   items,
   itemTranslations,
+  locales,
   menus,
   menuTranslations,
   restaurants,
   sections,
   sectionTranslations,
 } from "@/db/schema";
-import { isCurrency } from "@/lib/money";
+import { isCurrency, parsePrice } from "@/lib/money";
+import { requireMember, requireOwner } from "./access";
 import { revalidateRestaurant } from "./cache";
 import type { Ctx } from "./context";
 import { DomainError } from "./errors";
-import { requireMember } from "./team";
 
 // --- Access: every lookup is scoped to the actor's organization; other orgs' rows are NOT_FOUND.
 
-type Owned = { restaurantId: string; locale: string };
+const ownedFields = { restaurantId: restaurants.id, locale: restaurants.defaultLocale, currency: restaurants.currency };
+type Owned = { restaurantId: string; locale: string; currency: string };
 
-async function owned(ctx: Ctx, query: Promise<Owned[]>): Promise<Owned> {
+async function firstOrNotFound(query: Promise<Owned[]>): Promise<Owned> {
   const [row] = await query;
   if (!row) throw new DomainError("NOT_FOUND");
   return row;
@@ -30,10 +32,9 @@ async function owned(ctx: Ctx, query: Promise<Owned[]>): Promise<Owned> {
 
 async function ownedRestaurant(ctx: Ctx, restaurantId: string) {
   const { orgId } = await requireMember(ctx);
-  return owned(
-    ctx,
+  return firstOrNotFound(
     ctx.db
-      .select({ restaurantId: restaurants.id, locale: restaurants.defaultLocale })
+      .select(ownedFields)
       .from(restaurants)
       .where(and(eq(restaurants.id, z.uuid().parse(restaurantId)), eq(restaurants.organizationId, orgId))),
   );
@@ -41,10 +42,9 @@ async function ownedRestaurant(ctx: Ctx, restaurantId: string) {
 
 async function ownedMenu(ctx: Ctx, menuId: string) {
   const { orgId } = await requireMember(ctx);
-  return owned(
-    ctx,
+  return firstOrNotFound(
     ctx.db
-      .select({ restaurantId: restaurants.id, locale: restaurants.defaultLocale })
+      .select(ownedFields)
       .from(menus)
       .innerJoin(restaurants, eq(restaurants.id, menus.restaurantId))
       .where(and(eq(menus.id, z.uuid().parse(menuId)), eq(restaurants.organizationId, orgId))),
@@ -53,10 +53,9 @@ async function ownedMenu(ctx: Ctx, menuId: string) {
 
 async function ownedSection(ctx: Ctx, sectionId: string) {
   const { orgId } = await requireMember(ctx);
-  return owned(
-    ctx,
+  return firstOrNotFound(
     ctx.db
-      .select({ restaurantId: restaurants.id, locale: restaurants.defaultLocale })
+      .select(ownedFields)
       .from(sections)
       .innerJoin(menus, eq(menus.id, sections.menuId))
       .innerJoin(restaurants, eq(restaurants.id, menus.restaurantId))
@@ -66,10 +65,9 @@ async function ownedSection(ctx: Ctx, sectionId: string) {
 
 async function ownedItem(ctx: Ctx, itemId: string) {
   const { orgId } = await requireMember(ctx);
-  return owned(
-    ctx,
+  return firstOrNotFound(
     ctx.db
-      .select({ restaurantId: restaurants.id, locale: restaurants.defaultLocale })
+      .select(ownedFields)
       .from(items)
       .innerJoin(sections, eq(sections.id, items.sectionId))
       .innerJoin(menus, eq(menus.id, sections.menuId))
@@ -83,7 +81,7 @@ async function nextPosition(db: Ctx["db"], table: PgTable & { position: AnyPgCol
   return Number(row?.last ?? -1) + 1;
 }
 
-// --- Restaurants
+// --- Restaurants (owner-only: the count is plan-limited and the slug is the public URL)
 
 const restaurantInput = z.object({
   name: z.string().trim().min(1).max(100),
@@ -95,6 +93,13 @@ const restaurantInput = z.object({
   currency: z.string().toUpperCase().refine(isCurrency, "ISO 4217 currency code"),
   defaultLocale: z.string().min(2),
 });
+
+async function parseRestaurant(ctx: Ctx, input: z.input<typeof restaurantInput>) {
+  const data = restaurantInput.parse(input);
+  const [known] = await ctx.db.select({ code: locales.code }).from(locales).where(eq(locales.code, data.defaultLocale));
+  if (!known) throw new DomainError("INVALID_LOCALE");
+  return data;
+}
 
 // Unique-violation on the slug index becomes a friendly error.
 async function withSlugCheck<T>(run: () => Promise<T>) {
@@ -108,8 +113,8 @@ async function withSlugCheck<T>(run: () => Promise<T>) {
 }
 
 export async function createRestaurant(ctx: Ctx, input: z.input<typeof restaurantInput>) {
-  const { orgId } = await requireMember(ctx);
-  const data = restaurantInput.parse(input);
+  const { orgId } = await requireOwner(ctx);
+  const data = await parseRestaurant(ctx, input);
   const [row] = await withSlugCheck(() =>
     ctx.db.transaction((tx) => tx.insert(restaurants).values({ ...data, organizationId: orgId }).returning({ id: restaurants.id })),
   );
@@ -118,8 +123,9 @@ export async function createRestaurant(ctx: Ctx, input: z.input<typeof restauran
 }
 
 export async function updateRestaurant(ctx: Ctx, restaurantId: string, input: z.input<typeof restaurantInput>) {
+  await requireOwner(ctx);
   const { restaurantId: id } = await ownedRestaurant(ctx, restaurantId);
-  const data = restaurantInput.parse(input);
+  const data = await parseRestaurant(ctx, input);
   await withSlugCheck(() => ctx.db.transaction((tx) => tx.update(restaurants).set(data).where(eq(restaurants.id, id))));
   revalidateRestaurant(id, data.slug);
 }
@@ -137,7 +143,12 @@ export async function listRestaurants(ctx: Ctx) {
 
 const nameInput = z.string().trim().min(1).max(200);
 const descriptionInput = z.string().trim().max(1000).optional().transform((d) => d || null);
-const priceInput = z.number().int().nonnegative();
+// Typed by the owner ("12.50"), stored in minor units of the restaurant's currency.
+function parseItemPrice(text: string, currency: string) {
+  const amount = parsePrice(z.string().parse(text), currency);
+  if (amount === null) throw new DomainError("INVALID_PRICE");
+  return amount;
+}
 
 export async function createMenu(ctx: Ctx, input: { restaurantId: string; name: string }) {
   const { restaurantId, locale } = await ownedRestaurant(ctx, input.restaurantId);
@@ -152,16 +163,6 @@ export async function createMenu(ctx: Ctx, input: { restaurantId: string; name: 
   });
   revalidateRestaurant(restaurantId);
   return id;
-}
-
-export async function updateMenu(ctx: Ctx, menuId: string, input: { name: string }) {
-  const { restaurantId, locale } = await ownedMenu(ctx, menuId);
-  const name = nameInput.parse(input.name);
-  await ctx.db
-    .insert(menuTranslations)
-    .values({ menuId, locale, name })
-    .onConflictDoUpdate({ target: [menuTranslations.menuId, menuTranslations.locale], set: { name } });
-  revalidateRestaurant(restaurantId);
 }
 
 export async function deleteMenu(ctx: Ctx, menuId: string) {
@@ -187,27 +188,18 @@ export async function createSection(ctx: Ctx, input: { menuId: string; name: str
   return id;
 }
 
-export async function updateSection(ctx: Ctx, sectionId: string, input: { name: string; description?: string }) {
-  const { restaurantId, locale } = await ownedSection(ctx, sectionId);
-  const text = sectionInput.parse(input);
-  await ctx.db
-    .insert(sectionTranslations)
-    .values({ sectionId, locale, ...text })
-    .onConflictDoUpdate({ target: [sectionTranslations.sectionId, sectionTranslations.locale], set: text });
-  revalidateRestaurant(restaurantId);
-}
-
 export async function deleteSection(ctx: Ctx, sectionId: string) {
   const { restaurantId } = await ownedSection(ctx, sectionId);
   await ctx.db.delete(sections).where(eq(sections.id, sectionId));
   revalidateRestaurant(restaurantId);
 }
 
-const itemInput = z.object({ name: nameInput, description: descriptionInput, price: priceInput });
+const itemInput = z.object({ name: nameInput, description: descriptionInput });
 
-export async function createItem(ctx: Ctx, input: { sectionId: string; name: string; description?: string; price: number }) {
-  const { restaurantId, locale } = await ownedSection(ctx, input.sectionId);
-  const { price, ...text } = itemInput.parse(input);
+export async function createItem(ctx: Ctx, input: { sectionId: string; name: string; description?: string; price: string }) {
+  const { restaurantId, locale, currency } = await ownedSection(ctx, input.sectionId);
+  const text = itemInput.parse(input);
+  const price = parseItemPrice(input.price, currency);
   const id = await ctx.db.transaction(async (tx) => {
     const [item] = await tx
       .insert(items)
@@ -222,9 +214,10 @@ export async function createItem(ctx: Ctx, input: { sectionId: string; name: str
 }
 
 // Tracer scope: one price per item (variants arrive with full item editing).
-export async function updateItem(ctx: Ctx, itemId: string, input: { name: string; description?: string; price: number }) {
-  const { restaurantId, locale } = await ownedItem(ctx, itemId);
-  const { price, ...text } = itemInput.parse(input);
+export async function updateItem(ctx: Ctx, itemId: string, input: { name: string; description?: string; price: string }) {
+  const { restaurantId, locale, currency } = await ownedItem(ctx, itemId);
+  const text = itemInput.parse(input);
+  const price = parseItemPrice(input.price, currency);
   await ctx.db.transaction(async (tx) => {
     await tx
       .insert(itemTranslations)

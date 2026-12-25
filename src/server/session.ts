@@ -7,14 +7,14 @@ import { auth } from "./auth";
 import type { Ctx } from "./context";
 import { listOrganizationsOf } from "./organizations";
 
-// Adapter from an incoming request to a service Ctx. Unauthenticated or
-// unverified visitors are sent to sign-in, so callers can assume an actor.
 // The signed-in, verified user, or null. Never redirects.
 export const getVerifiedSession = cache(async () => {
   const session = await auth.api.getSession({ headers: await headers() });
   return session?.user.emailVerified ? session : null;
 });
 
+// Adapter from an incoming request to a service Ctx. Unauthenticated or
+// unverified visitors are sent to sign-in, so callers can assume an actor.
 export const requireSession = cache(async () => {
   const session = await getVerifiedSession();
   if (!session) {

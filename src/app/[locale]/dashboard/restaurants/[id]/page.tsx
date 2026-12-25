@@ -19,7 +19,7 @@ export default function RestaurantPage({ params }: PageProps<"/[locale]/dashboar
 }
 
 async function RestaurantEditor({ params }: { params: Promise<{ id: string }> }) {
-  const [{ id }, { ctx }, t, locale] = await Promise.all([params, requireSession(), getTranslations("Catalog"), getLocale()]);
+  const [{ id }, { ctx, active }, t, locale] = await Promise.all([params, requireSession(), getTranslations("Catalog"), getLocale()]);
   const restaurant = await getRestaurantForEditor(ctx, id).catch((e) => {
     if (e instanceof DomainError && e.code === "NOT_FOUND") notFound();
     throw e;
@@ -34,6 +34,7 @@ async function RestaurantEditor({ params }: { params: Promise<{ id: string }> })
         <a href={`/m/${restaurant.slug}`} target="_blank" className="text-sm underline">{t("viewPublic")} ↗</a>
       </div>
 
+      {active.role === "owner" && (
       <details className="rounded-md border border-zinc-200 p-4 dark:border-zinc-800">
         <summary className="cursor-pointer font-semibold">{t("settings")}</summary>
         <div className="mt-4">
@@ -46,6 +47,7 @@ async function RestaurantEditor({ params }: { params: Promise<{ id: string }> })
           />
         </div>
       </details>
+      )}
 
       <section className="flex flex-col gap-6">
         <h2 className="text-xl font-semibold">{t("menus")}</h2>
@@ -64,7 +66,7 @@ async function RestaurantEditor({ params }: { params: Promise<{ id: string }> })
                 </div>
                 {section.items.map((item) => (
                   <div key={item.id} className="flex flex-wrap items-end gap-3">
-                    <ActionForm action={actions.updateItemAction.bind(null, locale, rid, item.id, restaurant.currency)} submit={t("save")} saved={t("saved")}>
+                    <ActionForm action={actions.updateItemAction.bind(null, locale, rid, item.id)} submit={t("save")} saved={t("saved")}>
                       <Input label={t("itemName")} name="name" required defaultValue={item.name} />
                       <Input label={t("description")} name="description" defaultValue={item.description ?? ""} />
                       <Input label={`${t("price")} (${restaurant.currency})`} name="price" required inputMode="decimal" size={7} defaultValue={toPriceInput(item.prices[0]?.amount ?? 0, restaurant.currency)} />
@@ -72,7 +74,7 @@ async function RestaurantEditor({ params }: { params: Promise<{ id: string }> })
                     <ActionForm action={actions.deleteItemAction.bind(null, locale, rid, item.id)} submit={t("delete")} variant="danger" />
                   </div>
                 ))}
-                <ActionForm action={actions.createItemAction.bind(null, locale, rid, section.id, restaurant.currency)} submit={t("addItem")}>
+                <ActionForm action={actions.createItemAction.bind(null, locale, rid, section.id)} submit={t("addItem")}>
                   <Input label={t("itemName")} name="name" required />
                   <Input label={t("description")} name="description" />
                   <Input label={`${t("price")} (${restaurant.currency})`} name="price" required inputMode="decimal" size={7} />

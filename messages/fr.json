@@ -110,7 +110,8 @@
     "EMAIL_MISMATCH": "Cette invitation a été envoyée à une autre adresse e-mail.",
     "SLUG_TAKEN": "Cette adresse est déjà prise.",
     "VALIDATION": "Vérifiez le formulaire et réessayez.",
-    "INVALID_PRICE": "Saisissez un prix comme 12,50."
+    "INVALID_PRICE": "Saisissez un prix comme 12,50.",
+    "INVALID_LOCALE": "Choisissez une des langues disponibles."
   },
   "Catalog": {
     "restaurants": "Vos restaurants",
