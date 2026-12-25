@@ -1,4 +1,5 @@
 import { and, count, eq, gt, inArray, lte, or } from "drizzle-orm";
+import { z } from "zod";
 import { invitation, items, member, menus, restaurants, sections, subscriptions } from "@/db/schema";
 import { PLANS, type PlanId, type PlanLimits } from "@/lib/plans";
 import { requireOwner } from "./access";
@@ -8,20 +9,14 @@ import { DomainError } from "./errors";
 
 // --- Effective plan: complimentary > trial > paid subscription in good standing > Free.
 
-type SubscriptionState = {
-  plan: "pro" | "business" | null;
-  status: string | null;
-  trialEndsAt: Date | null;
-  compPlan: "pro" | "business" | null;
-  compEndsAt: Date | null;
-};
+type SubscriptionState = Pick<typeof subscriptions.$inferSelect, "plan" | "status" | "trialEndsAt" | "complimentaryPlan" | "complimentaryEndsAt">;
 export type EffectivePlan = { plan: PlanId; source: "free" | "complimentary" | "trial" | "subscription"; until?: Date | null };
 
 // past_due keeps the plan while the payment provider retries; canceled/unpaid end it.
 const GOOD_STANDING = new Set(["active", "trialing", "past_due"]);
 
 export function resolveEffectivePlan(sub: SubscriptionState | null, now = new Date()): EffectivePlan {
-  if (sub?.compPlan && (!sub.compEndsAt || sub.compEndsAt > now)) return { plan: sub.compPlan, source: "complimentary", until: sub.compEndsAt };
+  if (sub?.complimentaryPlan && (!sub.complimentaryEndsAt || sub.complimentaryEndsAt > now)) return { plan: sub.complimentaryPlan, source: "complimentary", until: sub.complimentaryEndsAt };
   if (sub?.trialEndsAt && sub.trialEndsAt > now) return { plan: "pro", source: "trial", until: sub.trialEndsAt };
   if (sub?.plan && sub.status && GOOD_STANDING.has(sub.status)) return { plan: sub.plan, source: "subscription" };
   return { plan: "free", source: "free" };
@@ -65,6 +60,7 @@ async function countSeats(db: Ctx["db"], orgId: string) {
 }
 
 // --- Enforcement: only adding more is ever blocked; editing and deleting always work.
+// shortcut: counts are read before the insert without a lock, so two simultaneous adds can go one over; lock per organization if that ever matters.
 
 type CountedLimit = "restaurants" | "menusPerRestaurant" | "dishesPerRestaurant" | "seats";
 const LIMIT_ERRORS = {
@@ -93,8 +89,8 @@ export async function assertLanguagesAllowed(db: Ctx["db"], orgId: string, curre
   }
 }
 
-export async function assertFeature(db: Ctx["db"], orgId: string, feature: "dishPhotos") {
-  if (!(await limitsOf(db, orgId))[feature]) throw new DomainError("LIMIT_DISH_PHOTOS");
+export async function assertDishPhotos(db: Ctx["db"], orgId: string) {
+  if (!(await limitsOf(db, orgId)).dishPhotos) throw new DomainError("LIMIT_DISH_PHOTOS");
 }
 
 // Returns the plan's history so the dashboard can lock longer ranges.
@@ -118,30 +114,29 @@ async function refreshOrganizationMenus(db: Ctx["db"], orgIds: string[]) {
   for (const r of rows) revalidateRestaurant(r.id);
 }
 
-// System operation (no actor): the admin area (later ticket) and `pnpm plan:grant` call it.
+const grantInput = z.object({ orgId: z.string().min(1), plan: z.enum(["pro", "business"]), until: z.date().nullable() });
+
+// System operation (no actor) for the admin area (later ticket). `until` null: no end date.
 export async function grantComplimentaryPlan(ctx: Ctx, orgId: string, plan: "pro" | "business", until: Date | null) {
+  ({ orgId, plan, until } = grantInput.parse({ orgId, plan, until }));
   await ctx.db
     .insert(subscriptions)
-    .values({ organizationId: orgId, compPlan: plan, compEndsAt: until })
-    .onConflictDoUpdate({ target: subscriptions.organizationId, set: { compPlan: plan, compEndsAt: until, updatedAt: new Date() } });
+    .values({ organizationId: orgId, complimentaryPlan: plan, complimentaryEndsAt: until })
+    .onConflictDoUpdate({ target: subscriptions.organizationId, set: { complimentaryPlan: plan, complimentaryEndsAt: until, updatedAt: new Date() } });
   await refreshOrganizationMenus(ctx.db, [orgId]);
 }
 
-export async function endComplimentaryPlan(ctx: Ctx, orgId: string) {
-  await ctx.db.update(subscriptions).set({ compPlan: null, compEndsAt: null, updatedAt: new Date() }).where(eq(subscriptions.organizationId, orgId));
-  await refreshOrganizationMenus(ctx.db, [orgId]);
-}
-
-// Daily job: plans that ended on their own (trial or complimentary end date) since the last run.
+// Daily job: plans that ended on their own (trial or complimentary end date) recently.
 // Public menus are cached until a write, so they are refreshed here (at most about a day late).
+// The window spans a week so skipped runs are caught up; refreshing a menu twice is harmless.
 export async function refreshExpiredPlans(ctx: Ctx, now = new Date()) {
-  const since = new Date(now.getTime() - 26 * 3_600_000); // daily run plus slack
+  const since = new Date(now.getTime() - 7 * 86_400_000);
   const rows = await ctx.db
     .select({ orgId: subscriptions.organizationId })
     .from(subscriptions)
     .where(
       or(
-        and(gt(subscriptions.compEndsAt, since), lte(subscriptions.compEndsAt, now)),
+        and(gt(subscriptions.complimentaryEndsAt, since), lte(subscriptions.complimentaryEndsAt, now)),
         and(gt(subscriptions.trialEndsAt, since), lte(subscriptions.trialEndsAt, now)),
       ),
     );
@@ -161,9 +156,7 @@ export async function getPlanUsage(ctx: Ctx) {
     .from(restaurants)
     .where(eq(restaurants.organizationId, orgId))
     .orderBy(restaurants.createdAt);
-  return {
-    ...effective,
-    limits,
+  const usage = {
     restaurants: { used: owned.length, limit: limits.restaurants },
     seats: { used: await countSeats(ctx.db, orgId), limit: limits.seats },
     perRestaurant: await Promise.all(
@@ -176,5 +169,7 @@ export async function getPlanUsage(ctx: Ctx) {
       })),
     ),
   };
+  const counts = [usage.restaurants, usage.seats, ...usage.perRestaurant.flatMap((r) => [r.menus, r.dishes, r.languages])];
+  return { ...effective, limits, ...usage, overLimit: counts.some((c) => c.used > c.limit) };
 }
 

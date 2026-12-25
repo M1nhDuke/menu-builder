@@ -4,8 +4,8 @@ CREATE TABLE "subscriptions" (
 	"status" text,
 	"current_period_end" timestamp with time zone,
 	"trial_ends_at" timestamp with time zone,
-	"comp_plan" text,
-	"comp_ends_at" timestamp with time zone,
+	"complimentary_plan" text,
+	"complimentary_ends_at" timestamp with time zone,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint

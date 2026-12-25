@@ -115,13 +115,13 @@
     "INVALID_LOCALE": "Choisissez une des langues disponibles.",
     "INVALID_ORDER": "La liste a changé entre-temps. Rechargez la page et réessayez.",
     "INVALID_IMAGE": "Choisissez une image JPEG, PNG ou WebP de 5 Mo maximum.",
-    "LIMIT_RESTAURANTS": "La limite de restaurants de votre offre est atteinte. Un propriétaire peut changer d’offre sur la page Offre.",
-    "LIMIT_MENUS": "Votre offre inclut 1 carte par restaurant. Un propriétaire peut passer à Pro sur la page Offre pour des cartes illimitées.",
-    "LIMIT_DISHES": "Votre offre inclut 30 plats par restaurant. Un propriétaire peut passer à Pro sur la page Offre pour des plats illimités.",
-    "LIMIT_LANGUAGES": "Votre offre inclut une seule langue de carte. Un propriétaire peut passer à Pro sur la page Offre pour en ajouter.",
-    "LIMIT_SEATS": "Toutes les places de l’équipe sont prises (les invitations en attente comptent). Un propriétaire peut changer d’offre sur la page Offre.",
-    "LIMIT_DISH_PHOTOS": "Les photos de plats sont incluses à partir de l’offre Pro. Un propriétaire peut changer d’offre sur la page Offre.",
-    "LIMIT_HISTORY": "Cette période dépasse l’historique de statistiques de votre offre. Un propriétaire peut changer d’offre sur la page Offre."
+    "LIMIT_RESTAURANTS": "Votre offre n’inclut pas plus de restaurants. Un propriétaire peut changer d’offre sur la page Offre ; éditeurs, demandez à un propriétaire.",
+    "LIMIT_MENUS": "Votre offre n’inclut pas plus de cartes pour ce restaurant. Un propriétaire peut changer d’offre sur la page Offre ; éditeurs, demandez à un propriétaire.",
+    "LIMIT_DISHES": "Votre offre n’inclut pas plus de plats pour ce restaurant. Un propriétaire peut changer d’offre sur la page Offre ; éditeurs, demandez à un propriétaire.",
+    "LIMIT_LANGUAGES": "Votre offre n’inclut pas plus de langues de carte. Un propriétaire peut changer d’offre sur la page Offre ; éditeurs, demandez à un propriétaire.",
+    "LIMIT_SEATS": "Votre offre n’inclut pas plus de places d’équipe (les invitations en attente comptent). Un propriétaire peut changer d’offre sur la page Offre ; éditeurs, demandez à un propriétaire.",
+    "LIMIT_DISH_PHOTOS": "Les photos de plats sont incluses à partir de l’offre Pro. Un propriétaire peut changer d’offre sur la page Offre ; éditeurs, demandez à un propriétaire.",
+    "LIMIT_HISTORY": "Cette période dépasse l’historique de statistiques de votre offre. Un propriétaire peut changer d’offre sur la page Offre ; éditeurs, demandez à un propriétaire."
   },
   "Catalog": {
     "restaurants": "Vos restaurants",

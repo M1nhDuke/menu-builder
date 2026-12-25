@@ -1,5 +1,5 @@
 {
-  "id": "6bcd73a8-11b7-41f9-9f80-e37aea784681",
+  "id": "06948bc1-0c07-41b3-b1dd-0e33513895f1",
   "prevId": "f4dc1516-57f8-4ab8-8841-b5f9a4d026ee",
   "version": "7",
   "dialect": "postgresql",
@@ -999,14 +999,14 @@
           "primaryKey": false,
           "notNull": false
         },
-        "comp_plan": {
-          "name": "comp_plan",
+        "complimentary_plan": {
+          "name": "complimentary_plan",
           "type": "text",
           "primaryKey": false,
           "notNull": false
         },
-        "comp_ends_at": {
-          "name": "comp_ends_at",
+        "complimentary_ends_at": {
+          "name": "complimentary_ends_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false

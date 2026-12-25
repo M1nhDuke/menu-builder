@@ -45,7 +45,7 @@ _Avoid_: Current plan, active plan
 A one-time, 30-day period of Pro for an organization, without payment details.
 
 **Complimentary plan**:
-A plan granted by a platform admin, with an end date, that overrides everything else while it lasts.
+A plan granted by a platform admin that overrides everything else while it lasts: until its end date, or indefinitely if it has none.
 _Avoid_: Comp, gift, free upgrade
 
 **Limit**:

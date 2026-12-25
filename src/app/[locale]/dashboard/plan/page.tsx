@@ -33,7 +33,6 @@ async function Plan() {
       { label: `${t("languages")} · ${r.name}`, ...r.languages },
     ]),
   ];
-  const over = bars.some((b) => b.used > b.limit);
 
   return (
     <>
@@ -42,7 +41,7 @@ async function Plan() {
         <span className="text-xl font-semibold">{t(`plans.${usage.plan}`)}</span>{" "}
         <span className="text-sm text-zinc-600 dark:text-zinc-400">· {source}</span>
       </p>
-      {over && <p className="rounded-md bg-amber-50 p-3 text-sm text-amber-900">{t("overLimit")}</p>}
+      {usage.overLimit && <p className="rounded-md bg-amber-50 p-3 text-sm text-amber-900">{t("overLimit")}</p>}
 
       <section className="flex flex-col gap-3">
         <h2 className="font-semibold">{t("usage")}</h2>
@@ -72,7 +71,7 @@ async function Plan() {
 
       {usage.plan !== "business" && (
         <div className="flex items-center gap-3">
-          {/* shortcut: disabled until Stripe checkout lands (#15) */}
+          {/* shortcut: no checkout yet, so owners cannot upgrade themselves; enable when Stripe checkout lands (#15) */}
           <button type="button" disabled className="rounded-md bg-zinc-900 px-4 py-2 text-sm text-white opacity-50">{t("upgrade")}</button>
           <span className="text-sm text-zinc-500">{t("comingSoon")}</span>
         </div>

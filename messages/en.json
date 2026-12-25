@@ -115,13 +115,13 @@
     "INVALID_LOCALE": "Choose one of the available languages.",
     "INVALID_ORDER": "The list changed meanwhile. Reload the page and try again.",
     "INVALID_IMAGE": "Choose a JPEG, PNG or WebP image up to 5 MB.",
-    "LIMIT_RESTAURANTS": "Your plan's restaurant limit is reached. An owner can upgrade on the Plan page.",
-    "LIMIT_MENUS": "Your plan includes 1 menu per restaurant. An owner can upgrade to Pro on the Plan page for unlimited menus.",
-    "LIMIT_DISHES": "Your plan includes 30 dishes per restaurant. An owner can upgrade to Pro on the Plan page for unlimited dishes.",
-    "LIMIT_LANGUAGES": "Your plan includes one menu language. An owner can upgrade to Pro on the Plan page to add more.",
-    "LIMIT_SEATS": "Your plan's team seats are all taken (pending invitations count). An owner can upgrade on the Plan page.",
-    "LIMIT_DISH_PHOTOS": "Dish photos are included from the Pro plan. An owner can upgrade on the Plan page.",
-    "LIMIT_HISTORY": "This period is beyond your plan's analytics history. An owner can upgrade on the Plan page."
+    "LIMIT_RESTAURANTS": "Your plan includes no more restaurants. An owner can upgrade on the Plan page; editors, ask an owner.",
+    "LIMIT_MENUS": "Your plan includes no more menus for this restaurant. An owner can upgrade on the Plan page; editors, ask an owner.",
+    "LIMIT_DISHES": "Your plan includes no more dishes for this restaurant. An owner can upgrade on the Plan page; editors, ask an owner.",
+    "LIMIT_LANGUAGES": "Your plan includes no more menu languages. An owner can upgrade on the Plan page; editors, ask an owner.",
+    "LIMIT_SEATS": "Your plan includes no more team seats (pending invitations count). An owner can upgrade on the Plan page; editors, ask an owner.",
+    "LIMIT_DISH_PHOTOS": "Dish photos are included from the Pro plan. An owner can upgrade on the Plan page; editors, ask an owner.",
+    "LIMIT_HISTORY": "This period is beyond your plan’s analytics history. An owner can upgrade on the Plan page; editors, ask an owner."
   },
   "Catalog": {
     "restaurants": "Your restaurants",

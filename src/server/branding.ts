@@ -7,7 +7,7 @@ import { ownedItem, ownedRestaurant } from "./catalog";
 import type { Ctx } from "./context";
 import { actorOf } from "./access";
 import { DomainError } from "./errors";
-import { assertFeature } from "./plans";
+import { assertDishPhotos } from "./plans";
 import { MAX_IMAGE_BYTES } from "@/lib/images";
 import { hexColor } from "@/lib/color";
 import { deleteObjects, describeObject, presignUpload, readFirstBytes } from "./storage";
@@ -52,7 +52,7 @@ const fileInput = z.object({ contentType: z.string(), size: z.number().int() });
 // Step 1: a short-lived URL the browser PUTs the file to directly.
 export async function requestImageUpload(ctx: Ctx, target: ImageTarget, file: z.input<typeof fileInput>) {
   const { prefix } = await locate(ctx, target);
-  if (target.kind === "photo") await assertFeature(ctx.db, actorOf(ctx).orgId, "dishPhotos");
+  if (target.kind === "photo") await assertDishPhotos(ctx.db, actorOf(ctx).orgId);
   const { contentType, size } = fileInput.parse(file);
   if (!isImageType(contentType) || size < 1 || size > MAX_IMAGE_BYTES) throw new DomainError("INVALID_IMAGE");
   const key = `${prefix}${randomBytes(12).toString("base64url")}.${IMAGE_TYPES[contentType].ext}`;
@@ -62,6 +62,7 @@ export async function requestImageUpload(ctx: Ctx, target: ImageTarget, file: z.
 // Step 2: check what actually landed in storage, then attach it and delete the image it replaces.
 export async function attachImage(ctx: Ctx, target: ImageTarget, key: string) {
   const { restaurantId, prefix, current, save } = await locate(ctx, target);
+  if (target.kind === "photo") await assertDishPhotos(ctx.db, actorOf(ctx).orgId); // an upload issued before a downgrade
   if (!z.string().max(300).parse(key).startsWith(prefix) || !/^[\w-]{16}\.(jpg|png|webp)$/.test(key.slice(prefix.length))) {
     throw new DomainError("INVALID_IMAGE");
   }

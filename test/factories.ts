@@ -18,7 +18,7 @@ export async function createTestOwner(ctx: Ctx, overrides: { name?: string; emai
   const u = await createTestUser(ctx, overrides);
   const orgId = await ensureOrganizationFor(ctx, u.id);
   const plan = overrides.plan ?? "business";
-  if (plan !== "free") await ctx.db.insert(subscriptions).values({ organizationId: orgId, compPlan: plan });
+  if (plan !== "free") await ctx.db.insert(subscriptions).values({ organizationId: orgId, complimentaryPlan: plan });
   return { ...u, orgId, ctx: actingAs(ctx, u.id, orgId) };
 }
 

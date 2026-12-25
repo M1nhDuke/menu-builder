@@ -11,7 +11,7 @@ if (!email || !["pro", "business", "free"].includes(plan)) {
 }
 const sql = postgres(process.env.DATABASE_URL, { max: 1 });
 const until = days ? new Date(Date.now() + Number(days) * 86_400_000) : null;
-const comp = plan === "free" ? null : plan;
+const granted = plan === "free" ? null : plan;
 const orgs = await sql`
   SELECT o.id, o.name FROM organization o
   JOIN member m ON m.organization_id = o.id AND m.role = 'owner'
@@ -19,9 +19,9 @@ const orgs = await sql`
   WHERE lower(u.email) = lower(${email})`;
 for (const org of orgs) {
   await sql`
-    INSERT INTO subscriptions (organization_id, comp_plan, comp_ends_at) VALUES (${org.id}, ${comp}, ${comp && until})
-    ON CONFLICT (organization_id) DO UPDATE SET comp_plan = excluded.comp_plan, comp_ends_at = excluded.comp_ends_at, updated_at = now()`;
-  console.log(`${org.name}: ${plan}${comp && until ? ` until ${until.toISOString()}` : ""}`);
+    INSERT INTO subscriptions (organization_id, complimentary_plan, complimentary_ends_at) VALUES (${org.id}, ${granted}, ${granted && until})
+    ON CONFLICT (organization_id) DO UPDATE SET complimentary_plan = excluded.complimentary_plan, complimentary_ends_at = excluded.complimentary_ends_at, updated_at = now()`;
+  console.log(`${org.name}: ${plan}${granted && until ? ` until ${until.toISOString()}` : ""}`);
 }
 if (!orgs.length) console.error(`No organization owned by ${email}`);
 // shortcut: runs outside the app, so cached public menus update at the next edit or daily job; the admin area (#17) will call grantComplimentaryPlan.

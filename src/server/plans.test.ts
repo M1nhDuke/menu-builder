@@ -4,10 +4,10 @@ import { vi } from "vitest";
 import { items } from "@/db/schema";
 import { actingAs, createTestOwner } from "../../test/factories";
 import { describe, expect, test } from "../../test/fixtures";
-import { requestImageUpload } from "./branding";
+import { attachImage, requestImageUpload } from "./branding";
 import { createItem, createMenu, createRestaurant, createSection, getPublicMenu, updateItem, updateRestaurant } from "./catalog";
 import type { Ctx } from "./context";
-import { endComplimentaryPlan, getPlanUsage, grantComplimentaryPlan, refreshExpiredPlans, resolveEffectivePlan } from "./plans";
+import { getPlanUsage, grantComplimentaryPlan, refreshExpiredPlans, resolveEffectivePlan } from "./plans";
 import { getScanStats } from "./scans";
 import { acceptInvitation, inviteMember } from "./team";
 import { getMenuLocales, setRestaurantLocales } from "./translations";
@@ -28,7 +28,7 @@ describe("effective plan", () => {
   const now = new Date("2026-06-01T12:00:00Z");
   const later = new Date("2026-07-01T00:00:00Z");
   const earlier = new Date("2026-05-01T00:00:00Z");
-  const none = { plan: null, status: null, trialEndsAt: null, compPlan: null, compEndsAt: null };
+  const none = { plan: null, status: null, trialEndsAt: null, complimentaryPlan: null, complimentaryEndsAt: null };
 
   test.for([
     ["no subscription at all", null, { plan: "free", source: "free" }],
@@ -40,9 +40,9 @@ describe("effective plan", () => {
     ["trial over", { ...none, trialEndsAt: earlier }, { plan: "free", source: "free" }],
     ["trial beats a canceled subscription", { ...none, plan: "business", status: "canceled", trialEndsAt: later }, { plan: "pro", source: "trial" }],
     ["paid beats nothing but loses to a trial", { ...none, plan: "business", status: "active", trialEndsAt: later }, { plan: "pro", source: "trial" }],
-    ["complimentary beats everything", { ...none, plan: "pro", status: "active", trialEndsAt: later, compPlan: "business", compEndsAt: later }, { plan: "business", source: "complimentary", until: later }],
-    ["complimentary without end date", { ...none, compPlan: "pro" }, { plan: "pro", source: "complimentary" }],
-    ["complimentary over", { ...none, compPlan: "business", compEndsAt: earlier, plan: "pro", status: "active" }, { plan: "pro", source: "subscription" }],
+    ["complimentary beats everything", { ...none, plan: "pro", status: "active", trialEndsAt: later, complimentaryPlan: "business", complimentaryEndsAt: later }, { plan: "business", source: "complimentary", until: later }],
+    ["complimentary without end date", { ...none, complimentaryPlan: "pro" }, { plan: "pro", source: "complimentary" }],
+    ["complimentary over", { ...none, complimentaryPlan: "business", complimentaryEndsAt: earlier, plan: "pro", status: "active" }, { plan: "pro", source: "subscription" }],
   ] as const)("%s", ([, subscription, expected]) => {
     expect(resolveEffectivePlan(subscription, now)).toMatchObject(expected);
   });
@@ -107,7 +107,11 @@ describe("plan limits", () => {
     await expect(requestImageUpload(owner.ctx, { kind: "photo", itemId }, png)).rejects.toMatchObject({ code: "LIMIT_DISH_PHOTOS" });
     await requestImageUpload(owner.ctx, { kind: "logo", restaurantId }, png);
     await grantComplimentaryPlan(ctx, owner.orgId, "pro", inDays(30));
-    await requestImageUpload(owner.ctx, { kind: "photo", itemId }, png);
+    const { key } = await requestImageUpload(owner.ctx, { kind: "photo", itemId }, png);
+
+    // An upload started before a downgrade cannot be attached after it.
+    await grantComplimentaryPlan(ctx, owner.orgId, "pro", new Date(Date.now() - 1000));
+    await expect(attachImage(owner.ctx, { kind: "photo", itemId }, key)).rejects.toMatchObject({ code: "LIMIT_DISH_PHOTOS" });
   });
 
   test("analytics history: 30 days on Free, 180 on Pro, 365 on Business", async ({ ctx }) => {
@@ -134,7 +138,7 @@ describe("over limit after a downgrade", () => {
     const itemId = await createItem(owner.ctx, dish(sectionId, "Steak"));
     // A photo stored while on Business (uploading needs storage; the key is all that matters here).
     await ctx.db.update(items).set({ photoKey: "r/x/items/y/photo.png" }).where(eq(items.id, itemId));
-    await endComplimentaryPlan(ctx, owner.orgId);
+    await grantComplimentaryPlan(ctx, owner.orgId, "business", new Date(Date.now() - 1000)); // the grant ended
     return { owner, first, second, menuId, sectionId, itemId };
   }
 

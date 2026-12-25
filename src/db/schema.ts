@@ -197,7 +197,7 @@ export const subscriptions = pgTable("subscriptions", {
   // One-time Pro trial (later ticket); set means the trial has been used.
   trialEndsAt: timestamp("trial_ends_at", { withTimezone: true }),
   // Complimentary plan granted by a platform admin; overrides everything while it lasts.
-  compPlan: text("comp_plan", { enum: ["pro", "business"] }),
-  compEndsAt: timestamp("comp_ends_at", { withTimezone: true }),
+  complimentaryPlan: text("complimentary_plan", { enum: ["pro", "business"] }),
+  complimentaryEndsAt: timestamp("complimentary_ends_at", { withTimezone: true }), // null: no end date
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });

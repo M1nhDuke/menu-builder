@@ -12,6 +12,6 @@ export async function GET(request: Request) {
     return new Response("Unauthorized", { status: 401 });
   }
   await rollupScans({ db, actor: null });
-  await refreshExpiredPlans({ db, actor: null }); // trials and complimentary plans that just ended
+  await refreshExpiredPlans({ db, actor: null });
   return Response.json({ ok: true });
 }
