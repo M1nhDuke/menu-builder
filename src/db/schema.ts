@@ -183,3 +183,21 @@ export const scanDaily = pgTable(
   },
   (t) => [unique("scan_daily_bucket").on(t.restaurantId, t.day, t.tableLabel, t.locale, t.menuId).nullsNotDistinct()],
 );
+
+// --- Plans (limits live in src/lib/plans.ts; this row only says which plan applies and why)
+
+export const subscriptions = pgTable("subscriptions", {
+  organizationId: text("organization_id")
+    .primaryKey()
+    .references(() => organization.id, { onDelete: "cascade" }),
+  // Paid subscription, synced from the payment provider (later ticket).
+  plan: text("plan", { enum: ["pro", "business"] }),
+  status: text("status"), // provider status: active, past_due, canceled, ...
+  currentPeriodEnd: timestamp("current_period_end", { withTimezone: true }),
+  // One-time Pro trial (later ticket); set means the trial has been used.
+  trialEndsAt: timestamp("trial_ends_at", { withTimezone: true }),
+  // Complimentary plan granted by a platform admin; overrides everything while it lasts.
+  compPlan: text("comp_plan", { enum: ["pro", "business"] }),
+  compEndsAt: timestamp("comp_ends_at", { withTimezone: true }),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});

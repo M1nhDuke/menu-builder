@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { db } from "@/db";
 import { getTranslations } from "next-intl/server";
 import Image from "next/image";
+import Link from "next/link";
 import type { CSSProperties } from "react";
 import { textColorOn } from "@/lib/color";
 import { ICONS } from "@/lib/dietary";
@@ -127,6 +128,12 @@ export async function PublicMenu({ slug, locale }: { slug: string; locale?: stri
             )}
           </p>
         </footer>
+      )}
+
+      {menu.showBadge && (
+        <p className="text-center text-xs text-zinc-500">
+          <Link href="/" className="underline">{t("poweredBy")}</Link>
+        </p>
       )}
     </div>
   );

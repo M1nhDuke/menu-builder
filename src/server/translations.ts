@@ -16,12 +16,15 @@ import { revalidateRestaurant } from "./cache";
 import { ownedMenu, ownedRestaurant } from "./catalog";
 import type { Ctx } from "./context";
 import { DomainError } from "./errors";
+import { assertLanguagesAllowed, limitsOf, publicView } from "./plans";
 
 // Owner-only like the other restaurant settings (languages are plan-limited).
 export async function setRestaurantLocales(ctx: Ctx, restaurantId: string, codes: string[]) {
-  await requireOwner(ctx);
+  const { orgId } = await requireOwner(ctx);
   const { restaurantId: id, locale: defaultLocale } = await ownedRestaurant(ctx, restaurantId);
   const wanted = [...new Set([defaultLocale, ...z.array(z.string().max(20)).max(50).parse(codes)])];
+  const [{ current }] = await ctx.db.select({ current: restaurants.enabledLocales }).from(restaurants).where(eq(restaurants.id, id));
+  await assertLanguagesAllowed(ctx.db, orgId, current, wanted);
   const known = await ctx.db.select({ code: locales.code }).from(locales).where(inArray(locales.code, wanted));
   if (known.length !== wanted.length) throw new DomainError("INVALID_LOCALE");
   await ctx.db.update(restaurants).set({ enabledLocales: wanted }).where(eq(restaurants.id, id));
@@ -31,10 +34,12 @@ export async function setRestaurantLocales(ctx: Ctx, restaurantId: string, codes
 // Public: what the language switcher and Accept-Language negotiation choose from.
 export async function getMenuLocales(ctx: Ctx, slug: string) {
   const [row] = await ctx.db
-    .select({ id: restaurants.id, defaultLocale: restaurants.defaultLocale, locales: restaurants.enabledLocales })
+    .select({ id: restaurants.id, orgId: restaurants.organizationId, defaultLocale: restaurants.defaultLocale, enabledLocales: restaurants.enabledLocales })
     .from(restaurants)
     .where(eq(restaurants.slug, slug.toLowerCase()));
-  return row ?? null;
+  if (!row) return null;
+  // Languages beyond the plan's limit are hidden from guests.
+  return { id: row.id, defaultLocale: row.defaultLocale, locales: publicView(await limitsOf(ctx.db, row.orgId), row).locales };
 }
 
 // A blank name or label removes the translation, so guests see the default language again.

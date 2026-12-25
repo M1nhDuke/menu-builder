@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNotNull, max, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, max, type SQL } from "drizzle-orm";
 import { alias, type AnyPgColumn, type PgTable } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import {
@@ -16,7 +16,8 @@ import {
 import { ALLERGENS, DIETARY_TAGS, ITEM_STATUSES, type Allergen, type DietaryTag } from "@/lib/dietary";
 import { isCurrency, parsePrice } from "@/lib/money";
 import { isTimeZone } from "@/lib/time-zone";
-import { requireMember, requireOwner } from "./access";
+import { actorOf, requireMember, requireOwner } from "./access";
+import { assertCanAddDish, assertCanAddMenu, assertCanAddRestaurant, limitsOf, publicView } from "./plans";
 import { revalidateRestaurant } from "./cache";
 import { deleteObjects, publicUrl } from "./storage";
 import type { Ctx } from "./context";
@@ -126,6 +127,7 @@ async function withSlugCheck<T>(run: () => Promise<T>) {
 export async function createRestaurant(ctx: Ctx, input: z.input<typeof restaurantInput>) {
   const { orgId } = await requireOwner(ctx);
   const data = await parseRestaurant(ctx, input);
+  await assertCanAddRestaurant(ctx.db, orgId);
   const [row] = await withSlugCheck(() =>
     ctx.db.transaction((tx) =>
       tx
@@ -139,18 +141,17 @@ export async function createRestaurant(ctx: Ctx, input: z.input<typeof restauran
 }
 
 export async function updateRestaurant(ctx: Ctx, restaurantId: string, input: z.input<typeof restaurantInput>) {
-  await requireOwner(ctx);
-  const { restaurantId: id } = await ownedRestaurant(ctx, restaurantId);
+  const { orgId } = await requireOwner(ctx);
+  const { restaurantId: id, locale: oldDefault } = await ownedRestaurant(ctx, restaurantId);
   const data = await parseRestaurant(ctx, input);
-  await withSlugCheck(() =>
-    ctx.db.transaction((tx) =>
-      tx
-        .update(restaurants)
-        // A new default language joins the enabled ones, first.
-        .set({ ...data, enabledLocales: sql`array_prepend(${data.defaultLocale}::text, array_remove(${restaurants.enabledLocales}, ${data.defaultLocale}::text))` })
-        .where(eq(restaurants.id, id)),
-    ),
-  );
+  const [{ enabled }] = await ctx.db.select({ enabled: restaurants.enabledLocales }).from(restaurants).where(eq(restaurants.id, id));
+  // A new default language joins the enabled ones, first. If that would go past the plan's
+  // language limit, it replaces the old default instead (a Free restaurant can switch languages).
+  let enabledLocales = [data.defaultLocale, ...enabled.filter((l) => l !== data.defaultLocale)];
+  if (enabledLocales.length > enabled.length && enabledLocales.length > (await limitsOf(ctx.db, orgId)).languages) {
+    enabledLocales = enabledLocales.filter((l) => l !== oldDefault);
+  }
+  await withSlugCheck(() => ctx.db.transaction((tx) => tx.update(restaurants).set({ ...data, enabledLocales }).where(eq(restaurants.id, id))));
   revalidateRestaurant(id, data.slug);
 }
 
@@ -177,6 +178,7 @@ function parseItemPrice(text: string, currency: string) {
 export async function createMenu(ctx: Ctx, input: { restaurantId: string; name: string }) {
   const { restaurantId, locale } = await ownedRestaurant(ctx, input.restaurantId);
   const name = nameInput.parse(input.name);
+  await assertCanAddMenu(ctx.db, actorOf(ctx).orgId, restaurantId);
   const id = await ctx.db.transaction(async (tx) => {
     const [menu] = await tx
       .insert(menus)
@@ -271,6 +273,7 @@ async function writePrices(tx: Ctx["db"], itemId: string, locale: string, curren
 export async function createItem(ctx: Ctx, input: { sectionId: string } & ItemInput) {
   const { restaurantId, locale, currency } = await ownedSection(ctx, input.sectionId);
   const { name, description, prices, ...details } = itemInput.parse(input);
+  await assertCanAddDish(ctx.db, actorOf(ctx).orgId, restaurantId);
   const id = await ctx.db.transaction(async (tx) => {
     const [item] = await tx
       .insert(items)
@@ -495,15 +498,18 @@ async function withMissingCounts(db: Ctx["db"], restaurant: { id: string; defaul
 export async function getPublicMenu(ctx: Ctx, slug: string, lang?: string) {
   const [restaurant] = await ctx.db.select().from(restaurants).where(eq(restaurants.slug, slug.toLowerCase()));
   if (!restaurant) return null;
-  const locale = lang && restaurant.enabledLocales.includes(lang) ? lang : restaurant.defaultLocale;
-  const names = await ctx.db.select({ code: locales.code, name: locales.name }).from(locales).where(inArray(locales.code, restaurant.enabledLocales));
+  // Over the plan's limits, extra languages and dish photos are hidden from guests (never deleted).
+  const view = publicView(await limitsOf(ctx.db, restaurant.organizationId), restaurant);
+  const locale = lang && view.locales.includes(lang) ? lang : restaurant.defaultLocale;
+  const names = await ctx.db.select({ code: locales.code, name: locales.name }).from(locales).where(inArray(locales.code, view.locales));
   const tree = await loadTree(ctx.db, restaurant, locale);
   return {
     id: restaurant.id,
     name: restaurant.name,
     currency: restaurant.currency,
     locale,
-    locales: restaurant.enabledLocales.flatMap((code) => names.filter((n) => n.code === code)),
+    locales: view.locales.flatMap((code) => names.filter((n) => n.code === code)),
+    showBadge: view.showBadge,
     logoUrl: publicUrl(restaurant.logoKey),
     coverUrl: publicUrl(restaurant.coverKey),
     accentColor: restaurant.accentColor,
@@ -528,7 +534,7 @@ export async function getPublicMenu(ctx: Ctx, slug: string, lang?: string) {
           .map(({ name, description, status, allergens, dietary, prices, photoUrl }) => ({
             name,
             description,
-            photoUrl,
+            photoUrl: view.dishPhotos ? photoUrl : null,
             soldOut: status === "sold_out",
             allergens,
             dietary,

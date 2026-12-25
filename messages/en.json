@@ -72,7 +72,8 @@
     "empty": "Your menus will appear here.",
     "home": "Menus",
     "team": "Team",
-    "switchOrganization": "Organization"
+    "switchOrganization": "Organization",
+    "plan": "Plan"
   },
   "Roles": {
     "owner": "owner",
@@ -113,7 +114,14 @@
     "INVALID_PRICE": "Enter a price like 12.50.",
     "INVALID_LOCALE": "Choose one of the available languages.",
     "INVALID_ORDER": "The list changed meanwhile. Reload the page and try again.",
-    "INVALID_IMAGE": "Choose a JPEG, PNG or WebP image up to 5 MB."
+    "INVALID_IMAGE": "Choose a JPEG, PNG or WebP image up to 5 MB.",
+    "LIMIT_RESTAURANTS": "Your plan's restaurant limit is reached. An owner can upgrade on the Plan page.",
+    "LIMIT_MENUS": "Your plan includes 1 menu per restaurant. An owner can upgrade to Pro on the Plan page for unlimited menus.",
+    "LIMIT_DISHES": "Your plan includes 30 dishes per restaurant. An owner can upgrade to Pro on the Plan page for unlimited dishes.",
+    "LIMIT_LANGUAGES": "Your plan includes one menu language. An owner can upgrade to Pro on the Plan page to add more.",
+    "LIMIT_SEATS": "Your plan's team seats are all taken (pending invitations count). An owner can upgrade on the Plan page.",
+    "LIMIT_DISH_PHOTOS": "Dish photos are included from the Pro plan. An owner can upgrade on the Plan page.",
+    "LIMIT_HISTORY": "This period is beyond your plan's analytics history. An owner can upgrade on the Plan page."
   },
   "Catalog": {
     "restaurants": "Your restaurants",
@@ -230,7 +238,8 @@
     "contact": "Contact & hours",
     "call": "Call",
     "website": "Website",
-    "language": "Language"
+    "language": "Language",
+    "poweredBy": "Powered by Menu QR Builder"
   },
   "Translations": {
     "title": "Translation · {language}",
@@ -250,6 +259,39 @@
     "perLanguage": "By language",
     "noTable": "No table",
     "empty": "No scans in this period yet. Print your QR codes and put them on the tables.",
-    "scans": "Scans"
+    "scans": "Scans",
+    "locked": "Longer history is included in higher plans. An owner can upgrade on the Plan page."
+  },
+  "Plan": {
+    "title": "Plan",
+    "plans": {
+      "free": "Free",
+      "pro": "Pro",
+      "business": "Business"
+    },
+    "source": {
+      "free": "Free forever",
+      "trial": "Pro trial until {until}",
+      "complimentary": "Complimentary until {until}",
+      "complimentaryForever": "Complimentary",
+      "subscription": "Paid subscription"
+    },
+    "usage": "Usage",
+    "restaurants": "Restaurants",
+    "seats": "Team seats (pending invitations count)",
+    "menus": "Menus",
+    "dishes": "Dishes",
+    "languages": "Languages",
+    "unlimited": "{used} · unlimited",
+    "of": "{used} of {limit}",
+    "features": "Features",
+    "dishPhotos": "Dish photos",
+    "badge": "“Powered by” badge removed",
+    "history": "Analytics history: {days} days",
+    "yes": "Included",
+    "no": "Not included",
+    "overLimit": "Over your plan’s limit: nothing is deleted and guests still see everything you published, but you can’t add more until you upgrade or remove some.",
+    "upgrade": "Upgrade",
+    "comingSoon": "Online payment is coming soon."
   }
 }

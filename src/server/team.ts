@@ -6,6 +6,7 @@ import { routing } from "@/i18n/routing";
 import type { Ctx } from "./context";
 import { sendEmail } from "./email";
 import { appUrl } from "./app-url";
+import { assertCanAddSeat } from "./plans";
 import { actorOf, requireOwner, roleOf, ROLES } from "./access";
 import { DomainError } from "./errors";
 
@@ -28,6 +29,7 @@ export async function inviteMember(ctx: Ctx, input: z.input<typeof inviteInput>)
     .innerJoin(user, eq(user.id, member.userId))
     .where(and(eq(member.organizationId, actor.orgId), eq(user.email, email)));
   if (existing) throw new DomainError("ALREADY_MEMBER");
+  await assertCanAddSeat(ctx.db, actor.orgId);
 
   const id = randomUUID();
   await ctx.db.insert(invitation).values({

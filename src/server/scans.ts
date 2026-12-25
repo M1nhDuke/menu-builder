@@ -6,7 +6,9 @@ import { isBot } from "@/lib/bots";
 import { negotiateLocale } from "@/lib/negotiate-locale";
 import { addDays, dayIn } from "@/lib/time-zone";
 import { ownedRestaurant } from "./catalog";
+import { actorOf } from "./access";
 import type { Ctx } from "./context";
+import { assertHistory } from "./plans";
 
 // Privacy design: docs/adr/0001-anonymous-scan-counting.md
 // Rollup cut-offs in UTC days. A restaurant day ends at most ~12 hours after the UTC day of the
@@ -85,6 +87,7 @@ const statsInput = z.object({ days: z.number().int().min(1).max(HISTORY_DAYS) })
 export async function getScanStats(ctx: Ctx, restaurantId: string, input: { days: number; at?: Date }) {
   const { restaurantId: id, name, timeZone } = await ownedRestaurant(ctx, restaurantId);
   const { days } = statsInput.parse(input);
+  const historyDays = await assertHistory(ctx.db, actorOf(ctx).orgId, days);
   const to = dayIn(input.at ?? new Date(), timeZone);
   const from = addDays(to, -(days - 1));
 
@@ -109,6 +112,7 @@ export async function getScanStats(ctx: Ctx, restaurantId: string, input: { days
 
   return {
     restaurant: { id, name },
+    historyDays,
     total: rows.reduce((n, r) => n + r.scans, 0),
     perDay: Array.from({ length: days }, (_, i) => addDays(from, i)).map((day) => ({ day, scans: byDay.get(day) ?? 0 })),
     perTable: ranked(sum((r) => r.table_label)).map(([table, scans]) => ({ table, scans })),

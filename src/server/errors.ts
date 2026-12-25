@@ -10,7 +10,15 @@ export type DomainErrorCode =
   | "INVALID_PRICE"
   | "INVALID_LOCALE"
   | "INVALID_ORDER"
-  | "INVALID_IMAGE";
+  | "INVALID_IMAGE"
+  // Plan limits: adding more of something the effective plan does not allow.
+  | "LIMIT_RESTAURANTS"
+  | "LIMIT_MENUS"
+  | "LIMIT_DISHES"
+  | "LIMIT_LANGUAGES"
+  | "LIMIT_SEATS"
+  | "LIMIT_DISH_PHOTOS"
+  | "LIMIT_HISTORY";
 
 export class DomainError extends Error {
   constructor(public readonly code: DomainErrorCode) {

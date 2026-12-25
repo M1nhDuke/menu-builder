@@ -78,6 +78,13 @@
       "when": 1798163061546,
       "tag": "0010_scan_analytics",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798164159757,
+      "tag": "0011_subscriptions",
+      "breakpoints": true
     }
   ]
 }

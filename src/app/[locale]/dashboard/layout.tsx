@@ -26,6 +26,7 @@ async function DashboardHeader() {
       <nav className="flex items-center gap-4 text-sm">
         <Link href="/dashboard" className="font-semibold">{t("home")}</Link>
         {active.role === "owner" && <Link href="/dashboard/team">{t("team")}</Link>}
+        {active.role === "owner" && <Link href="/dashboard/plan">{t("plan")}</Link>}
       </nav>
       <div className="flex items-center gap-4">
         {organizations.length > 1 && (

@@ -2,12 +2,11 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Link } from "@/i18n/navigation";
+import { ANALYTICS_RANGES } from "@/lib/plans";
 import { DomainError } from "@/server/errors";
 import { getScanStats } from "@/server/scans";
 import { requireSession } from "@/server/session";
 import { ScanCharts } from "./scan-charts";
-
-const RANGES = [7, 30, 90, 365];
 
 export default function AnalyticsPage({ params, searchParams }: PageProps<"/[locale]/dashboard/restaurants/[id]/analytics">) {
   return (
@@ -19,11 +18,13 @@ export default function AnalyticsPage({ params, searchParams }: PageProps<"/[loc
 
 async function Analytics({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const [{ id }, query, { ctx }, t, locale] = await Promise.all([params, searchParams, requireSession(), getTranslations("Analytics"), getLocale()]);
-  const days = RANGES.includes(Number(query.days)) ? Number(query.days) : 30;
-  const stats = await getScanStats(ctx, id, { days }).catch((e) => {
+  const asked = ANALYTICS_RANGES.includes(Number(query.days)) ? Number(query.days) : 30;
+  const stats = await getScanStats(ctx, id, { days: asked }).catch((e) => {
     if (e instanceof DomainError && e.code === "NOT_FOUND") notFound();
+    if (e instanceof DomainError && e.code === "LIMIT_HISTORY") return getScanStats(ctx, id, { days: 30 }); // a range beyond the plan
     throw e;
   });
+  const days = Math.min(asked, stats.historyDays);
   const { restaurant } = stats;
   const languageName = new Intl.DisplayNames([locale], { type: "language" });
 
@@ -36,7 +37,12 @@ async function Analytics({ params, searchParams }: { params: Promise<{ id: strin
       <p className="text-sm text-zinc-600 dark:text-zinc-400">{t("intro")}</p>
 
       <nav className="flex flex-wrap gap-2 text-sm">
-        {RANGES.map((r) => (
+        {ANALYTICS_RANGES.map((r) =>
+          r > stats.historyDays ? (
+            <span key={r} title={t("locked")} className="rounded-full border border-dashed border-zinc-300 px-3 py-1 text-zinc-400">
+              🔒 {t("range", { days: r })}
+            </span>
+          ) : (
           <Link
             key={r}
             href={`/dashboard/restaurants/${restaurant.id}/analytics?days=${r}`}
@@ -45,8 +51,10 @@ async function Analytics({ params, searchParams }: { params: Promise<{ id: strin
           >
             {t("range", { days: r })}
           </Link>
-        ))}
+          ),
+        )}
       </nav>
+      {ANALYTICS_RANGES.some((r) => r > stats.historyDays) && <p className="text-xs text-zinc-500">{t("locked")}</p>}
 
       <p className="text-3xl font-semibold">{t("total", { count: stats.total })}</p>
       {stats.total === 0 ? (

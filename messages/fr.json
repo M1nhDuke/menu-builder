@@ -72,7 +72,8 @@
     "empty": "Vos cartes apparaîtront ici.",
     "home": "Cartes",
     "team": "Équipe",
-    "switchOrganization": "Organisation"
+    "switchOrganization": "Organisation",
+    "plan": "Offre"
   },
   "Roles": {
     "owner": "propriétaire",
@@ -113,7 +114,14 @@
     "INVALID_PRICE": "Saisissez un prix comme 12,50.",
     "INVALID_LOCALE": "Choisissez une des langues disponibles.",
     "INVALID_ORDER": "La liste a changé entre-temps. Rechargez la page et réessayez.",
-    "INVALID_IMAGE": "Choisissez une image JPEG, PNG ou WebP de 5 Mo maximum."
+    "INVALID_IMAGE": "Choisissez une image JPEG, PNG ou WebP de 5 Mo maximum.",
+    "LIMIT_RESTAURANTS": "La limite de restaurants de votre offre est atteinte. Un propriétaire peut changer d’offre sur la page Offre.",
+    "LIMIT_MENUS": "Votre offre inclut 1 carte par restaurant. Un propriétaire peut passer à Pro sur la page Offre pour des cartes illimitées.",
+    "LIMIT_DISHES": "Votre offre inclut 30 plats par restaurant. Un propriétaire peut passer à Pro sur la page Offre pour des plats illimités.",
+    "LIMIT_LANGUAGES": "Votre offre inclut une seule langue de carte. Un propriétaire peut passer à Pro sur la page Offre pour en ajouter.",
+    "LIMIT_SEATS": "Toutes les places de l’équipe sont prises (les invitations en attente comptent). Un propriétaire peut changer d’offre sur la page Offre.",
+    "LIMIT_DISH_PHOTOS": "Les photos de plats sont incluses à partir de l’offre Pro. Un propriétaire peut changer d’offre sur la page Offre.",
+    "LIMIT_HISTORY": "Cette période dépasse l’historique de statistiques de votre offre. Un propriétaire peut changer d’offre sur la page Offre."
   },
   "Catalog": {
     "restaurants": "Vos restaurants",
@@ -230,7 +238,8 @@
     "contact": "Contact & horaires",
     "call": "Appeler",
     "website": "Site web",
-    "language": "Langue"
+    "language": "Langue",
+    "poweredBy": "Propulsé par Menu QR Builder"
   },
   "Translations": {
     "title": "Traduction · {language}",
@@ -250,6 +259,39 @@
     "perLanguage": "Par langue",
     "noTable": "Sans table",
     "empty": "Aucun scan sur cette période. Imprimez vos codes QR et posez-les sur les tables.",
-    "scans": "Scans"
+    "scans": "Scans",
+    "locked": "Un historique plus long est inclus dans les offres supérieures. Un propriétaire peut changer d’offre sur la page Offre."
+  },
+  "Plan": {
+    "title": "Offre",
+    "plans": {
+      "free": "Gratuite",
+      "pro": "Pro",
+      "business": "Business"
+    },
+    "source": {
+      "free": "Gratuite pour toujours",
+      "trial": "Essai Pro jusqu’au {until}",
+      "complimentary": "Offerte jusqu’au {until}",
+      "complimentaryForever": "Offerte",
+      "subscription": "Abonnement payant"
+    },
+    "usage": "Utilisation",
+    "restaurants": "Restaurants",
+    "seats": "Places d’équipe (les invitations en attente comptent)",
+    "menus": "Cartes",
+    "dishes": "Plats",
+    "languages": "Langues",
+    "unlimited": "{used} · illimité",
+    "of": "{used} sur {limit}",
+    "features": "Fonctionnalités",
+    "dishPhotos": "Photos de plats",
+    "badge": "Mention « Propulsé par » retirée",
+    "history": "Historique des statistiques : {days} jours",
+    "yes": "Inclus",
+    "no": "Non inclus",
+    "overLimit": "Au-delà de la limite de votre offre : rien n’est supprimé et vos clients voient toujours tout ce que vous avez publié, mais vous ne pouvez plus rien ajouter tant que vous ne changez pas d’offre ou n’en retirez pas.",
+    "upgrade": "Changer d’offre",
+    "comingSoon": "Le paiement en ligne arrive bientôt."
   }
 }
