@@ -1,9 +1,9 @@
 import { timingSafeEqual } from "node:crypto";
 import { db } from "@/db";
-import { refreshExpiredPlans } from "@/server/plans";
+import { refreshExpiredPlans, sendTrialReminders } from "@/server/plans";
 import { rollupScans } from "@/server/scans";
 
-// Daily job (vercel.json): scan rollup, plus refreshing public menus whose plan ended on its own. Vercel Cron sends "Authorization: Bearer $CRON_SECRET".
+// Daily job (vercel.json): scan rollup, plus refreshing public menus whose plan ended on its own, plus trial reminders. Vercel Cron sends "Authorization: Bearer $CRON_SECRET".
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET;
   const given = Buffer.from(request.headers.get("authorization") ?? "");
@@ -13,5 +13,6 @@ export async function GET(request: Request) {
   }
   await rollupScans({ db, actor: null });
   await refreshExpiredPlans({ db, actor: null });
+  await sendTrialReminders({ db, actor: null });
   return Response.json({ ok: true });
 }

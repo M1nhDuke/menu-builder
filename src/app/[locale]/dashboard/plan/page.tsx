@@ -1,9 +1,12 @@
-import { getFormatter, getTranslations } from "next-intl/server";
+import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { ActionForm } from "@/components/action-form";
+import { TRIAL } from "@/lib/plans";
 import { DomainError } from "@/server/errors";
 import { getPlanUsage } from "@/server/plans";
 import { requireSession } from "@/server/session";
+import { startTrialAction } from "./actions";
 
 export default function PlanPage() {
   return (
@@ -19,7 +22,7 @@ async function Plan() {
     if (e instanceof DomainError && e.code === "FORBIDDEN") notFound(); // owners only, like the team page
     throw e;
   });
-  const [t, format] = await Promise.all([getTranslations("Plan"), getFormatter()]);
+  const [t, format, locale] = await Promise.all([getTranslations("Plan"), getFormatter(), getLocale()]);
   const until = usage.until ? format.dateTime(usage.until, { dateStyle: "long" }) : null;
   const source =
     usage.source === "complimentary" && !until ? t("source.complimentaryForever") : t(`source.${usage.source}`, { until: until ?? "" });
@@ -41,6 +44,14 @@ async function Plan() {
         <span className="text-xl font-semibold">{t(`plans.${usage.plan}`)}</span>{" "}
         <span className="text-sm text-zinc-600 dark:text-zinc-400">· {source}</span>
       </p>
+      {usage.source === "free" && usage.trialEndsAt && (
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">{t("trialEnded", { date: format.dateTime(usage.trialEndsAt, { dateStyle: "long" }) })}</p>
+      )}
+      {usage.canStartTrial && (
+        <ActionForm action={startTrialAction.bind(null, locale)} submit={t("startTrial", { days: TRIAL.days })} className="flex flex-wrap items-center gap-3">
+          <span className="order-last text-sm text-zinc-500">{t("trialNote")}</span>
+        </ActionForm>
+      )}
       {usage.overLimit && <p className="rounded-md bg-amber-50 p-3 text-sm text-amber-900">{t("overLimit")}</p>}
 
       <section className="flex flex-col gap-3">

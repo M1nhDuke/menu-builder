@@ -3,14 +3,17 @@ import { createTranslator, hasLocale } from "next-intl";
 import { Resend } from "resend";
 import { routing } from "@/i18n/routing";
 
-type EmailKind = "verifyEmail" | "resetPassword" | "invitation";
+type EmailKind = "verifyEmail" | "resetPassword" | "invitation" | "trialReminder";
+
+// The language an email goes out in: the given one if the app supports it, else the default.
+export const emailLocale = (locale: string | null | undefined) => (hasLocale(routing.locales, locale) ? locale : routing.defaultLocale);
 
 // One layout for every transactional email: heading, body, a button to `url`, and a footer.
 export async function sendEmail(
   kind: EmailKind,
   { to, locale, url, values }: { to: string; locale: string | null | undefined; url: string; values?: Record<string, string> },
 ) {
-  const lang = hasLocale(routing.locales, locale) ? locale : routing.defaultLocale;
+  const lang = emailLocale(locale);
   const messages = (await import(`../../messages/${lang}.json`)).default;
   const t = createTranslator({ locale: lang, messages, namespace: `Emails.${kind}` });
   const subject = t("subject", values);

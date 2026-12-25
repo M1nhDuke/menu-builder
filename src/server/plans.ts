@@ -1,13 +1,15 @@
-import { and, count, eq, gt, inArray, lte, or } from "drizzle-orm";
+import { and, count, eq, gt, inArray, isNull, lte, or } from "drizzle-orm";
 import { z } from "zod";
-import { invitation, items, member, menus, restaurants, sections, subscriptions } from "@/db/schema";
-import { PLANS, type PlanId, type PlanLimits } from "@/lib/plans";
+import { invitation, items, member, menus, organization, restaurants, sections, subscriptions, user } from "@/db/schema";
+import { PLANS, TRIAL, type PlanId, type PlanLimits } from "@/lib/plans";
 import { requireOwner } from "./access";
+import { appUrl } from "./app-url";
 import { revalidateRestaurant } from "./cache";
 import type { Ctx } from "./context";
+import { emailLocale, sendEmail } from "./email";
 import { DomainError } from "./errors";
 
-// --- Effective plan: complimentary > trial > paid subscription in good standing > Free.
+// --- Effective plan: complimentary > paid subscription in good standing > trial > Free.
 
 type SubscriptionState = Pick<typeof subscriptions.$inferSelect, "plan" | "status" | "trialEndsAt" | "complimentaryPlan" | "complimentaryEndsAt">;
 export type EffectivePlan = { plan: PlanId; source: "free" | "complimentary" | "trial" | "subscription"; until?: Date | null };
@@ -17,15 +19,15 @@ const GOOD_STANDING = new Set(["active", "trialing", "past_due"]);
 
 export function resolveEffectivePlan(sub: SubscriptionState | null, now = new Date()): EffectivePlan {
   if (sub?.complimentaryPlan && (!sub.complimentaryEndsAt || sub.complimentaryEndsAt > now)) return { plan: sub.complimentaryPlan, source: "complimentary", until: sub.complimentaryEndsAt };
-  if (sub?.trialEndsAt && sub.trialEndsAt > now) return { plan: "pro", source: "trial", until: sub.trialEndsAt };
   if (sub?.plan && sub.status && GOOD_STANDING.has(sub.status)) return { plan: sub.plan, source: "subscription" };
+  if (sub?.trialEndsAt && sub.trialEndsAt > now) return { plan: "pro", source: "trial", until: sub.trialEndsAt };
   return { plan: "free", source: "free" };
 }
 
 export async function effectivePlanOf(db: Ctx["db"], orgId: string) {
   const [sub] = await db.select().from(subscriptions).where(eq(subscriptions.organizationId, orgId));
   const effective = resolveEffectivePlan(sub ?? null);
-  return { ...effective, limits: PLANS[effective.plan] };
+  return { ...effective, limits: PLANS[effective.plan], trialEndsAt: sub?.trialEndsAt ?? null };
 }
 
 export const limitsOf = async (db: Ctx["db"], orgId: string) => (await effectivePlanOf(db, orgId)).limits;
@@ -126,6 +128,64 @@ export async function grantComplimentaryPlan(ctx: Ctx, orgId: string, plan: "pro
   await refreshOrganizationMenus(ctx.db, [orgId]);
 }
 
+// Once per organization, strictly, and only from Free (a past, canceled subscription does not count).
+export async function startTrial(ctx: Ctx) {
+  const { orgId } = await requireOwner(ctx);
+  const { source, trialEndsAt: usedUntil } = await effectivePlanOf(ctx.db, orgId);
+  if (source !== "free" || usedUntil) throw new DomainError("TRIAL_UNAVAILABLE");
+  const trialEndsAt = new Date(Date.now() + TRIAL.days * 86_400_000);
+  // The `where` makes a second start (even a simultaneous one) update nothing.
+  const started = await ctx.db
+    .insert(subscriptions)
+    .values({ organizationId: orgId, trialEndsAt })
+    .onConflictDoUpdate({ target: subscriptions.organizationId, set: { trialEndsAt, updatedAt: new Date() }, setWhere: isNull(subscriptions.trialEndsAt) })
+    .returning({ orgId: subscriptions.organizationId });
+  if (!started.length) throw new DomainError("TRIAL_UNAVAILABLE");
+  await refreshOrganizationMenus(ctx.db, [orgId]);
+}
+
+// Daily job: one trial reminder to every owner of an organization whose trial ends within the lead time.
+// Catches up after a missed run, never after the end; skipped while a paid or complimentary plan applies.
+export async function sendTrialReminders(ctx: Ctx, now = new Date()) {
+  const due = await ctx.db
+    .select()
+    .from(subscriptions)
+    .where(
+      and(
+        gt(subscriptions.trialEndsAt, now),
+        lte(subscriptions.trialEndsAt, new Date(now.getTime() + TRIAL.reminderDaysBefore * 86_400_000)),
+        isNull(subscriptions.trialReminderSentAt),
+      ),
+    );
+  for (const sub of due) {
+    if (resolveEffectivePlan(sub, now).source !== "trial") continue;
+    // Recorded before sending, so a failure part-way or an overlapping run never sends it twice (a failed send is not retried).
+    const claimed = await ctx.db
+      .update(subscriptions)
+      .set({ trialReminderSentAt: now })
+      .where(and(eq(subscriptions.organizationId, sub.organizationId), isNull(subscriptions.trialReminderSentAt)))
+      .returning({ orgId: subscriptions.organizationId });
+    if (!claimed.length) continue;
+    try {
+      const owners = await ctx.db
+        .select({ email: user.email, locale: user.locale, organization: organization.name })
+        .from(member)
+        .innerJoin(user, eq(user.id, member.userId))
+        .innerJoin(organization, eq(organization.id, member.organizationId))
+        .where(and(eq(member.organizationId, sub.organizationId), eq(member.role, "owner")));
+      for (const owner of owners) {
+        const locale = emailLocale(owner.locale);
+        // shortcut: the date is shown in UTC (organizations have no time zone); use the restaurant's if a day off ever matters.
+        const date = new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(sub.trialEndsAt!);
+        await sendEmail("trialReminder", { to: owner.email, locale, url: appUrl(`/${locale}/dashboard/plan`), values: { date, organization: owner.organization } });
+      }
+    } catch (e) {
+      // One failing organization must not hold back the others.
+      console.error(`[trial reminder] ${sub.organizationId}`, e);
+    }
+  }
+}
+
 // Daily job: plans that ended on their own (trial or complimentary end date) recently.
 // Public menus are cached until a write, so they are refreshed here (at most about a day late).
 // The window spans a week so skipped runs are caught up; refreshing a menu twice is harmless.
@@ -151,6 +211,7 @@ export async function refreshExpiredPlans(ctx: Ctx, now = new Date()) {
 export async function getPlanUsage(ctx: Ctx) {
   const { orgId } = await requireOwner(ctx);
   const { limits, ...effective } = await effectivePlanOf(ctx.db, orgId);
+  const canStartTrial = effective.source === "free" && !effective.trialEndsAt;
   const owned = await ctx.db
     .select({ id: restaurants.id, name: restaurants.name, enabledLocales: restaurants.enabledLocales })
     .from(restaurants)
@@ -170,6 +231,6 @@ export async function getPlanUsage(ctx: Ctx) {
     ),
   };
   const counts = [usage.restaurants, usage.seats, ...usage.perRestaurant.flatMap((r) => [r.menus, r.dishes, r.languages])];
-  return { ...effective, limits, ...usage, overLimit: counts.some((c) => c.used > c.limit) };
+  return { ...effective, limits, canStartTrial, ...usage, overLimit: counts.some((c) => c.used > c.limit) };
 }
 

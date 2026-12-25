@@ -194,8 +194,9 @@ export const subscriptions = pgTable("subscriptions", {
   plan: text("plan", { enum: ["pro", "business"] }),
   status: text("status"), // provider status: active, past_due, canceled, ...
   currentPeriodEnd: timestamp("current_period_end", { withTimezone: true }),
-  // One-time Pro trial (later ticket); set means the trial has been used.
+  // One-time Pro trial; set means the trial has been used.
   trialEndsAt: timestamp("trial_ends_at", { withTimezone: true }),
+  trialReminderSentAt: timestamp("trial_reminder_sent_at", { withTimezone: true }), // shortcut: nothing extends a trial yet; extending one (#17) must clear this so a new reminder goes out
   // Complimentary plan granted by a platform admin; overrides everything while it lasts.
   complimentaryPlan: text("complimentary_plan", { enum: ["pro", "business"] }),
   complimentaryEndsAt: timestamp("complimentary_ends_at", { withTimezone: true }), // null: no end date

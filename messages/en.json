@@ -31,6 +31,13 @@
       "body": "{inviter} invited you to help manage {organization}'s menus. This invitation expires in 7 days.",
       "button": "Accept invitation",
       "ignore": "If you weren't expecting this, you can ignore this email."
+    },
+    "trialReminder": {
+      "subject": "Your Pro trial for {organization} ends on {date}",
+      "heading": "Your Pro trial ends on {date}",
+      "body": "When it ends, {organization} goes back to Free: the “Powered by” badge returns, and extra languages, dish photos and longer analytics history are hidden. Nothing is deleted and nothing is charged. Upgrade any time to keep Pro.",
+      "button": "See your plan",
+      "ignore": "You’re receiving this because you own {organization} on Menu QR Builder."
     }
   },
   "Auth": {
@@ -121,7 +128,8 @@
     "LIMIT_LANGUAGES": "Your plan includes no more menu languages. An owner can upgrade on the Plan page; editors, ask an owner.",
     "LIMIT_SEATS": "Your plan includes no more team seats (pending invitations count). An owner can upgrade on the Plan page; editors, ask an owner.",
     "LIMIT_DISH_PHOTOS": "Dish photos are included from the Pro plan. An owner can upgrade on the Plan page; editors, ask an owner.",
-    "LIMIT_HISTORY": "This period is beyond your plan’s analytics history. An owner can upgrade on the Plan page; editors, ask an owner."
+    "LIMIT_HISTORY": "This period is beyond your plan’s analytics history. An owner can upgrade on the Plan page; editors, ask an owner.",
+    "TRIAL_UNAVAILABLE": "Your organization has already used its Pro trial, or is not on Free."
   },
   "Catalog": {
     "restaurants": "Your restaurants",
@@ -292,6 +300,9 @@
     "no": "Not included",
     "overLimit": "Over your plan’s limit: nothing is deleted and guests still see everything you published, but you can’t add more until you upgrade or remove some.",
     "upgrade": "Upgrade",
-    "comingSoon": "Online payment is coming soon."
+    "comingSoon": "Online payment is coming soon.",
+    "startTrial": "Start {days}-day Pro trial",
+    "trialNote": "No card needed. Once per organization.",
+    "trialEnded": "Your Pro trial ended on {date}."
   }
 }

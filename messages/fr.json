@@ -31,6 +31,13 @@
       "body": "{inviter} vous invite à gérer les cartes de {organization}. Cette invitation expire dans 7 jours.",
       "button": "Accepter l'invitation",
       "ignore": "Si vous n'attendiez pas cette invitation, ignorez cet e-mail."
+    },
+    "trialReminder": {
+      "subject": "Votre essai Pro pour {organization} se termine le {date}",
+      "heading": "Votre essai Pro se termine le {date}",
+      "body": "Ensuite, {organization} repasse sur l’offre Gratuite : le badge « Propulsé par » revient, et les langues supplémentaires, les photos de plats et l’historique de statistiques étendu sont masqués. Rien n’est supprimé et rien n’est facturé. Changez d’offre quand vous voulez pour garder Pro.",
+      "button": "Voir votre offre",
+      "ignore": "Vous recevez cet e-mail car vous êtes propriétaire de {organization} sur Menu QR Builder."
     }
   },
   "Auth": {
@@ -121,7 +128,8 @@
     "LIMIT_LANGUAGES": "Votre offre n’inclut pas plus de langues de carte. Un propriétaire peut changer d’offre sur la page Offre ; éditeurs, demandez à un propriétaire.",
     "LIMIT_SEATS": "Votre offre n’inclut pas plus de places d’équipe (les invitations en attente comptent). Un propriétaire peut changer d’offre sur la page Offre ; éditeurs, demandez à un propriétaire.",
     "LIMIT_DISH_PHOTOS": "Les photos de plats sont incluses à partir de l’offre Pro. Un propriétaire peut changer d’offre sur la page Offre ; éditeurs, demandez à un propriétaire.",
-    "LIMIT_HISTORY": "Cette période dépasse l’historique de statistiques de votre offre. Un propriétaire peut changer d’offre sur la page Offre ; éditeurs, demandez à un propriétaire."
+    "LIMIT_HISTORY": "Cette période dépasse l’historique de statistiques de votre offre. Un propriétaire peut changer d’offre sur la page Offre ; éditeurs, demandez à un propriétaire.",
+    "TRIAL_UNAVAILABLE": "Votre organisation a déjà utilisé son essai Pro, ou n’est pas sur l’offre Gratuite."
   },
   "Catalog": {
     "restaurants": "Vos restaurants",
@@ -292,6 +300,9 @@
     "no": "Non inclus",
     "overLimit": "Au-delà de la limite de votre offre : rien n’est supprimé et vos clients voient toujours tout ce que vous avez publié, mais vous ne pouvez plus rien ajouter tant que vous ne changez pas d’offre ou n’en retirez pas.",
     "upgrade": "Changer d’offre",
-    "comingSoon": "Le paiement en ligne arrive bientôt."
+    "comingSoon": "Le paiement en ligne arrive bientôt.",
+    "startTrial": "Essayer Pro pendant {days} jours",
+    "trialNote": "Sans carte bancaire. Une fois par organisation.",
+    "trialEnded": "Votre essai Pro s’est terminé le {date}."
   }
 }

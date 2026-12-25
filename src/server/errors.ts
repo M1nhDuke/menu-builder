@@ -18,7 +18,9 @@ export type DomainErrorCode =
   | "LIMIT_LANGUAGES"
   | "LIMIT_SEATS"
   | "LIMIT_DISH_PHOTOS"
-  | "LIMIT_HISTORY";
+  | "LIMIT_HISTORY"
+  // The organization has used its trial, or is not on Free.
+  | "TRIAL_UNAVAILABLE";
 
 export class DomainError extends Error {
   constructor(public readonly code: DomainErrorCode) {

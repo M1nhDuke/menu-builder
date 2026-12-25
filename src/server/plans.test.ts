@@ -1,16 +1,19 @@
 import { eq } from "drizzle-orm";
 import { revalidateTag } from "next/cache";
 import { vi } from "vitest";
-import { items } from "@/db/schema";
+import { items, subscriptions, user } from "@/db/schema";
 import { actingAs, createTestOwner } from "../../test/factories";
 import { describe, expect, test } from "../../test/fixtures";
 import { attachImage, requestImageUpload } from "./branding";
 import { createItem, createMenu, createRestaurant, createSection, getPublicMenu, updateItem, updateRestaurant } from "./catalog";
 import type { Ctx } from "./context";
-import { getPlanUsage, grantComplimentaryPlan, refreshExpiredPlans, resolveEffectivePlan } from "./plans";
+import { sendEmail } from "./email";
+import { getPlanUsage, grantComplimentaryPlan, refreshExpiredPlans, resolveEffectivePlan, sendTrialReminders, startTrial } from "./plans";
 import { getScanStats } from "./scans";
-import { acceptInvitation, inviteMember } from "./team";
+import { acceptInvitation, changeRole, inviteMember, listTeam } from "./team";
 import { getMenuLocales, setRestaurantLocales } from "./translations";
+
+vi.mock("./email", async (original) => ({ ...(await original<typeof import("./email")>()), sendEmail: vi.fn() }));
 
 const restaurant = (slug: string) => ({ name: slug, slug, currency: "EUR", defaultLocale: "fr" });
 const inDays = (days: number) => new Date(Date.now() + days * 86_400_000);
@@ -39,7 +42,7 @@ describe("effective plan", () => {
     ["trial running", { ...none, trialEndsAt: later }, { plan: "pro", source: "trial", until: later }],
     ["trial over", { ...none, trialEndsAt: earlier }, { plan: "free", source: "free" }],
     ["trial beats a canceled subscription", { ...none, plan: "business", status: "canceled", trialEndsAt: later }, { plan: "pro", source: "trial" }],
-    ["paid beats nothing but loses to a trial", { ...none, plan: "business", status: "active", trialEndsAt: later }, { plan: "pro", source: "trial" }],
+    ["a paid subscription beats a trial", { ...none, plan: "business", status: "active", trialEndsAt: later }, { plan: "business", source: "subscription" }],
     ["complimentary beats everything", { ...none, plan: "pro", status: "active", trialEndsAt: later, complimentaryPlan: "business", complimentaryEndsAt: later }, { plan: "business", source: "complimentary", until: later }],
     ["complimentary without end date", { ...none, complimentaryPlan: "pro" }, { plan: "pro", source: "complimentary" }],
     ["complimentary over", { ...none, complimentaryPlan: "business", complimentaryEndsAt: earlier, plan: "pro", status: "active" }, { plan: "pro", source: "subscription" }],
@@ -216,5 +219,126 @@ describe("plan page", () => {
     const editor = await createTestOwner(ctx);
     await acceptInvitation(editor.ctx, await inviteMember(owner.ctx, { email: editor.email, role: "editor", locale: "fr" }));
     await expect(getPlanUsage(actingAs(ctx, editor.id, owner.orgId))).rejects.toMatchObject({ code: "FORBIDDEN" });
+  });
+});
+
+describe("trial", () => {
+  test("an owner on Free starts it once: Pro for 30 days at once, menus refreshed", async ({ ctx }) => {
+    const { owner, restaurantId } = await freeBistro(ctx);
+    expect(await getPlanUsage(owner.ctx)).toMatchObject({ plan: "free", canStartTrial: true });
+    vi.mocked(revalidateTag).mockClear();
+
+    await startTrial(owner.ctx);
+    const usage = await getPlanUsage(owner.ctx);
+    expect(usage).toMatchObject({ plan: "pro", source: "trial", canStartTrial: false });
+    expect(Math.round((usage.until!.getTime() - Date.now()) / 86_400_000)).toBe(30);
+    expect(revalidateTag).toHaveBeenCalledWith(`restaurant:${restaurantId}`, { expire: 0 });
+
+    await expect(startTrial(owner.ctx)).rejects.toMatchObject({ code: "TRIAL_UNAVAILABLE" });
+  });
+
+  test("when it ends the organization is back on Free without any action, and cannot start another", async ({ ctx }) => {
+    const { owner, restaurantId } = await freeBistro(ctx);
+    await startTrial(owner.ctx);
+    const ended = new Date(Date.now() - 1000);
+    await ctx.db.update(subscriptions).set({ trialEndsAt: ended }).where(eq(subscriptions.organizationId, owner.orgId));
+
+    expect(await getPlanUsage(owner.ctx)).toMatchObject({ plan: "free", source: "free", trialEndsAt: ended, canStartTrial: false });
+    expect((await getPublicMenu(ctx, "le-bistro"))!.showBadge).toBe(true);
+    await expect(startTrial(owner.ctx)).rejects.toMatchObject({ code: "TRIAL_UNAVAILABLE" });
+
+    vi.mocked(revalidateTag).mockClear();
+    await refreshExpiredPlans(ctx);
+    expect(revalidateTag).toHaveBeenCalledWith(`restaurant:${restaurantId}`, { expire: 0 });
+  });
+
+  test("not while on a complimentary plan, but once it ends", async ({ ctx }) => {
+    const { owner } = await freeBistro(ctx);
+    await grantComplimentaryPlan(ctx, owner.orgId, "business", inDays(30));
+    expect(await getPlanUsage(owner.ctx)).toMatchObject({ canStartTrial: false });
+    await expect(startTrial(owner.ctx)).rejects.toMatchObject({ code: "TRIAL_UNAVAILABLE" });
+
+    await grantComplimentaryPlan(ctx, owner.orgId, "business", new Date(Date.now() - 1000));
+    await startTrial(owner.ctx);
+  });
+
+  test("an organization that paid and canceled can still take its trial", async ({ ctx }) => {
+    const { owner } = await freeBistro(ctx);
+    await ctx.db.insert(subscriptions).values({ organizationId: owner.orgId, plan: "business", status: "canceled" });
+    await startTrial(owner.ctx);
+    expect(await getPlanUsage(owner.ctx)).toMatchObject({ plan: "pro", source: "trial" });
+  });
+
+  test("each organization has its own; editors cannot start one", async ({ ctx }) => {
+    const { owner } = await freeBistro(ctx);
+    const other = await createTestOwner(ctx, { plan: "free" });
+    await startTrial(other.ctx);
+    expect(await getPlanUsage(owner.ctx)).toMatchObject({ plan: "free", canStartTrial: true });
+
+    await grantComplimentaryPlan(ctx, owner.orgId, "pro", inDays(30)); // room for an editor's seat
+    const editor = await createTestOwner(ctx);
+    await acceptInvitation(editor.ctx, await inviteMember(owner.ctx, { email: editor.email, role: "editor", locale: "fr" }));
+    await grantComplimentaryPlan(ctx, owner.orgId, "pro", new Date(Date.now() - 1000));
+    await expect(startTrial(actingAs(ctx, editor.id, owner.orgId))).rejects.toMatchObject({ code: "FORBIDDEN" });
+  });
+});
+
+describe("trial reminder", () => {
+  // A bistro on trial with two owners (one reading French) and an editor.
+  async function bistroOnTrial(ctx: Ctx) {
+    const { owner } = await freeBistro(ctx);
+    await grantComplimentaryPlan(ctx, owner.orgId, "business", inDays(30)); // seats for the team
+    const coOwner = await createTestOwner(ctx);
+    await ctx.db.update(user).set({ locale: "fr" }).where(eq(user.id, coOwner.id));
+    await acceptInvitation(coOwner.ctx, await inviteMember(owner.ctx, { email: coOwner.email, role: "editor", locale: "fr" }));
+    const coOwnerMember = (await listTeam(owner.ctx)).members.find((m) => m.userId === coOwner.id)!;
+    await changeRole(owner.ctx, { memberId: coOwnerMember.id, role: "owner" });
+    const editor = await createTestOwner(ctx);
+    await acceptInvitation(editor.ctx, await inviteMember(owner.ctx, { email: editor.email, role: "editor", locale: "fr" }));
+    await grantComplimentaryPlan(ctx, owner.orgId, "business", new Date(Date.now() - 1000));
+    await startTrial(owner.ctx);
+    vi.mocked(sendEmail).mockClear();
+    return { owner, coOwner, editor };
+  }
+  const sent = () => vi.mocked(sendEmail).mock.calls.map(([kind, { to, locale }]) => ({ kind, to, locale }));
+
+  test("goes to every owner in their language, 3 days before the end, once", async ({ ctx }) => {
+    const { owner, coOwner } = await bistroOnTrial(ctx);
+    await sendTrialReminders(ctx, inDays(26));
+    expect(sendEmail).not.toHaveBeenCalled();
+
+    await sendTrialReminders(ctx, inDays(27.5));
+    expect(sent()).toEqual(
+      expect.arrayContaining([
+        { kind: "trialReminder", to: owner.email, locale: "en" },
+        { kind: "trialReminder", to: coOwner.email, locale: "fr" },
+      ]),
+    );
+    expect(sent()).toHaveLength(2);
+    expect(vi.mocked(sendEmail).mock.calls[0][1].url).toContain("/dashboard/plan");
+
+    vi.mocked(sendEmail).mockClear();
+    await sendTrialReminders(ctx, inDays(28.5));
+    expect(sendEmail).not.toHaveBeenCalled();
+  });
+
+  test("a missed run catches up before the end, never after it", async ({ ctx }) => {
+    await bistroOnTrial(ctx);
+    await sendTrialReminders(ctx, inDays(30.5));
+    expect(sendEmail).not.toHaveBeenCalled();
+    await sendTrialReminders(ctx, inDays(29.5));
+    expect(sent()).toHaveLength(2);
+  });
+
+  test("skipped once the organization pays or has a complimentary plan", async ({ ctx }) => {
+    const paid = await bistroOnTrial(ctx);
+    await ctx.db.update(subscriptions).set({ plan: "pro", status: "active" }).where(eq(subscriptions.organizationId, paid.owner.orgId));
+    const comped = await createTestOwner(ctx, { plan: "free" });
+    await startTrial(comped.ctx);
+    await grantComplimentaryPlan(ctx, comped.orgId, "business", null);
+    vi.mocked(sendEmail).mockClear();
+
+    await sendTrialReminders(ctx, inDays(28));
+    expect(sendEmail).not.toHaveBeenCalled();
   });
 });

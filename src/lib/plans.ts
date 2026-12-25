@@ -20,4 +20,7 @@ export const PLANS: Record<PlanId, PlanLimits> = {
   business: { restaurants: 5, menusPerRestaurant: Infinity, dishesPerRestaurant: Infinity, languages: Infinity, seats: 10, dishPhotos: true, removeBadge: true, historyDays: 365 },
 };
 
+// One-time Pro trial: its length, and how long before its end the trial reminder goes out.
+export const TRIAL = { days: 30, reminderDaysBefore: 3 };
+
 export const ANALYTICS_RANGES = [7, 30, 90, 180, 365];
