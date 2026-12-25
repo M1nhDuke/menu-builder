@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { actingAs, createTestOwner } from "../../test/factories";
 import { describe, expect, test } from "../../test/fixtures";
 import { createItem, createMenu, createRestaurant, createSection, getPublicMenu, getRestaurantForEditor, updateRestaurant } from "./catalog";
@@ -48,7 +49,7 @@ describe("menu translations", () => {
       sections: [
         {
           name: "Mains",
-          description: null,
+          description: "Faits maison", // untranslated description: guests still get the original
           items: [
             { name: "Soupe", description: "À l'oignon" }, // no English: whole item in French
             {
@@ -82,6 +83,14 @@ describe("menu translations", () => {
     const menu = (await getPublicMenu(ctx, "le-bistro", "en"))!;
     expect(menu.menus[0].name).toBe("Carte");
     expect(menu.menus[0].sections[0].items[0].name).toBe("Soupe");
+  });
+
+  test("a translated description needs a translated name", async ({ ctx }) => {
+    const m = await frenchMenu(ctx);
+    await setRestaurantLocales(m.owner.ctx, m.restaurantId, ["fr", "en"]);
+    await expect(
+      saveMenuTranslation(m.owner.ctx, m.menuId, "en", { name: "", sections: [{ id: m.sectionId, name: "", description: "Home-made" }], items: [], prices: [] }),
+    ).rejects.toThrow(z.ZodError);
   });
 
   test("the editor counts missing translations per menu and language", async ({ ctx }) => {

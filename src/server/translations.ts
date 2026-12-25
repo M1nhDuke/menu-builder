@@ -39,10 +39,14 @@ export async function getMenuLocales(ctx: Ctx, slug: string) {
 
 // A blank name or label removes the translation, so guests see the default language again.
 const text = (max: number) => z.string().trim().max(max).transform((t) => t || null);
+// A description is stored with its name, so a description alone would be silently dropped.
+const entityText = z
+  .object({ id: z.uuid(), name: text(100), description: text(1000) })
+  .refine((e) => e.name || !e.description, { message: "Translate the name too", path: ["name"] });
 const translationInput = z.object({
   name: text(100),
-  sections: z.array(z.object({ id: z.uuid(), name: text(100), description: text(1000) })).max(500),
-  items: z.array(z.object({ id: z.uuid(), name: text(100), description: text(1000) })).max(2000),
+  sections: z.array(entityText).max(500),
+  items: z.array(entityText).max(2000),
   prices: z.array(z.object({ id: z.uuid(), label: text(50) })).max(5000),
 });
 

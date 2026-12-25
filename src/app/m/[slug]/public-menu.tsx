@@ -55,7 +55,7 @@ export async function PublicMenu({ slug, locale }: { slug: string; locale?: stri
           )}
           <h1 className="text-3xl font-semibold tracking-tight">{menu.name}</h1>
         </div>
-        {menu.locales.length > 1 && <LanguageSwitcher slug={slug.toLowerCase()} current={menu.locale} locales={menu.locales} />}
+        {menu.locales.length > 1 && <LanguageSwitcher slug={slug.toLowerCase()} current={menu.locale} locales={menu.locales} label={t("language")} />}
       </header>
       <MenuTabs menus={menu.menus.map(({ id, name }) => ({ id, name }))}>
       {menu.menus.map((m) => (

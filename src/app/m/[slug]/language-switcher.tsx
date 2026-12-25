@@ -1,9 +1,19 @@
 "use client";
 
 // Plain links (the choice lives in the URL); the open menu tab (#menu-<id>) is kept.
-export function LanguageSwitcher({ slug, current, locales }: { slug: string; current: string; locales: { code: string; name: string }[] }) {
+export function LanguageSwitcher({
+  slug,
+  current,
+  locales,
+  label,
+}: {
+  slug: string;
+  current: string;
+  locales: { code: string; name: string }[];
+  label: string;
+}) {
   return (
-    <nav className="flex flex-wrap gap-2 text-sm" aria-label="Language">
+    <nav className="flex flex-wrap gap-2 text-sm" aria-label={label}>
       {locales.map((l) => (
         <a
           key={l.code}

@@ -341,8 +341,8 @@ export async function reorderItems(ctx: Ctx, input: { sectionId: string; ids: st
 
 // --- Reading the tree (editor and public page share one shape)
 
-// Loads one language next to the default. Fallback is per entity: an untranslated item shows
-// its default-language name and description together, never a mix of languages.
+// Loads one language next to the default. An untranslated item shows its default-language text;
+// a translated one keeps the original description until that is translated too.
 async function loadTree(db: Ctx["db"], restaurant: { id: string; defaultLocale: string }, locale = restaurant.defaultLocale) {
   const def = restaurant.defaultLocale;
   const [mt, st, it, pt] = [alias(menuTranslations, "mt"), alias(sectionTranslations, "st"), alias(itemTranslations, "it"), alias(itemPriceTranslations, "pt")];
@@ -435,8 +435,12 @@ type Texts = { name: string | null; description?: string | null };
 
 // Resolved text for display, plus both sides for the translation editor and missing counts.
 function texts(original: Texts, translation: Texts | null) {
-  const shown = translation ?? original;
-  return { name: shown.name ?? "", description: shown.description ?? null, original, translation };
+  return {
+    name: translation?.name ?? original.name ?? "",
+    description: translation?.description ?? original.description ?? null,
+    original,
+    translation,
+  };
 }
 
 // Strings a translator still has to fill in for one menu (names always, descriptions and

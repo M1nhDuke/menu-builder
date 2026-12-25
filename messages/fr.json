@@ -226,7 +226,8 @@
   "PublicMenu": {
     "contact": "Contact & horaires",
     "call": "Appeler",
-    "website": "Site web"
+    "website": "Site web",
+    "language": "Langue"
   },
   "Translations": {
     "title": "Traduction · {language}",

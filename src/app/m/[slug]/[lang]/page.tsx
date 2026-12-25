@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { menuLocales, PublicMenu } from "../public-menu";
 
@@ -13,6 +14,7 @@ export default function PublicMenuInLanguagePage({ params }: PageProps<"/m/[slug
 async function MenuInLanguage({ params }: { params: Promise<{ slug: string; lang: string }> }) {
   const { slug, lang } = await params;
   const locales = await menuLocales(slug);
-  // Only enabled languages reach the cached menu; anything else shows the default.
-  return <PublicMenu slug={slug} locale={locales?.locales.includes(lang) ? lang : locales?.defaultLocale} />;
+  // Only enabled languages reach the cached menu; the URL never names a language the page isn't in.
+  if (locales && !locales.locales.includes(lang)) redirect(`/m/${slug}`);
+  return <PublicMenu slug={slug} locale={lang} />;
 }
