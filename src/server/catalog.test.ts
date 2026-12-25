@@ -13,6 +13,9 @@ import {
   getPublicMenu,
   getRestaurantForEditor,
   listRestaurants,
+  reorderItems,
+  reorderMenus,
+  reorderSections,
   updateItem,
   updateRestaurant,
 } from "./catalog";
@@ -35,6 +38,7 @@ describe("menu catalog", () => {
       locale: "fr",
       menus: [
         {
+          id: menuId,
           name: "Carte",
           sections: [
             {
@@ -209,5 +213,49 @@ describe("menu catalog", () => {
 
     await deleteMenu(owner.ctx, menuId);
     expect((await getPublicMenu(ctx, "le-bistro"))!.menus.map((m) => m.name)).toEqual(["Boissons"]);
+  });
+});
+
+describe("reordering", () => {
+  async function bistroWith(ctx: Parameters<typeof createTestOwner>[0]) {
+    const owner = await createTestOwner(ctx);
+    const restaurantId = await createRestaurant(owner.ctx, bistro);
+    const menuId = await createMenu(owner.ctx, { restaurantId, name: "Carte" });
+    const sectionId = await createSection(owner.ctx, { menuId, name: "Plats" });
+    const add = (name: string) => createItem(owner.ctx, { sectionId, name, prices: [{ price: "1" }] });
+    const [a, b, c] = [await add("A"), await add("B"), await add("C")];
+    return { owner, restaurantId, menuId, sectionId, items: { a, b, c } };
+  }
+  const publicMenu = async (ctx: Parameters<typeof createTestOwner>[0]) => (await getPublicMenu(ctx, "le-bistro"))!;
+
+  test("items, sections and menus keep the order the owner drops them in", async ({ ctx }) => {
+    const { owner, restaurantId, menuId, sectionId, items } = await bistroWith(ctx);
+    const desserts = await createSection(owner.ctx, { menuId, name: "Desserts" });
+    const drinks = await createMenu(owner.ctx, { restaurantId, name: "Boissons" });
+
+    await reorderItems(owner.ctx, { sectionId, ids: [items.c, items.a, items.b] });
+    await reorderSections(owner.ctx, { menuId, ids: [desserts, sectionId] });
+    await reorderMenus(owner.ctx, { restaurantId, ids: [drinks, menuId] });
+
+    const menu = await publicMenu(ctx);
+    expect(menu.menus.map((m) => m.name)).toEqual(["Boissons", "Carte"]);
+    expect(menu.menus[1].sections.map((s) => s.name)).toEqual(["Desserts", "Plats"]);
+    expect(menu.menus[1].sections[1].items.map((i) => i.name)).toEqual(["C", "A", "B"]);
+  });
+
+  test("a new order must list exactly the current children", async ({ ctx }) => {
+    const { owner, menuId, sectionId, items } = await bistroWith(ctx);
+    const otherSection = await createSection(owner.ctx, { menuId, name: "Autres" });
+    const stray = await createItem(owner.ctx, { sectionId: otherSection, name: "X", prices: [{ price: "1" }] });
+
+    for (const ids of [[items.a, items.b], [items.a, items.b, items.c, stray], [items.a, items.a, items.b]]) {
+      await expect(reorderItems(owner.ctx, { sectionId, ids })).rejects.toMatchObject({ code: "INVALID_ORDER" });
+    }
+  });
+
+  test("another organization cannot reorder", async ({ ctx }) => {
+    const { sectionId, items } = await bistroWith(ctx);
+    const outsider = await createTestOwner(ctx);
+    await expect(reorderItems(outsider.ctx, { sectionId, ids: [items.c, items.b, items.a] })).rejects.toMatchObject({ code: "NOT_FOUND" });
   });
 });

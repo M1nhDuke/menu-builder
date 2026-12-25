@@ -256,6 +256,47 @@ export async function deleteItem(ctx: Ctx, itemId: string) {
   revalidateRestaurant(restaurantId);
 }
 
+// --- Reordering (drag and drop): the new order must list exactly the parent's current children,
+// so nothing can be moved across parents or organizations this way.
+
+const reorderInput = z.object({ ids: z.array(z.uuid()).min(1).max(500) });
+
+async function reorder(
+  db: Ctx["db"],
+  table: PgTable & { id: AnyPgColumn; position: AnyPgColumn },
+  parent: AnyPgColumn,
+  parentId: string,
+  input: { ids: string[] },
+) {
+  const { ids } = reorderInput.parse(input);
+  await db.transaction(async (tx) => {
+    const current = await tx.select({ id: table.id }).from(table).where(eq(parent, parentId)).for("update");
+    const known = new Set(current.map((r) => r.id as string));
+    if (new Set(ids).size !== ids.length || ids.length !== known.size || !ids.every((id) => known.has(id))) {
+      throw new DomainError("INVALID_ORDER");
+    }
+    for (const [position, id] of ids.entries()) await tx.update(table).set({ position }).where(eq(table.id, id));
+  });
+}
+
+export async function reorderMenus(ctx: Ctx, input: { restaurantId: string; ids: string[] }) {
+  const { restaurantId } = await ownedRestaurant(ctx, input.restaurantId);
+  await reorder(ctx.db, menus, menus.restaurantId, restaurantId, input);
+  revalidateRestaurant(restaurantId);
+}
+
+export async function reorderSections(ctx: Ctx, input: { menuId: string; ids: string[] }) {
+  const { restaurantId } = await ownedMenu(ctx, input.menuId);
+  await reorder(ctx.db, sections, sections.menuId, input.menuId, input);
+  revalidateRestaurant(restaurantId);
+}
+
+export async function reorderItems(ctx: Ctx, input: { sectionId: string; ids: string[] }) {
+  const { restaurantId } = await ownedSection(ctx, input.sectionId);
+  await reorder(ctx.db, items, items.sectionId, input.sectionId, input);
+  revalidateRestaurant(restaurantId);
+}
+
 // --- Reading the tree (editor and public page share one shape)
 
 async function loadTree(db: Ctx["db"], restaurant: { id: string; defaultLocale: string }) {
@@ -345,7 +386,9 @@ export async function getPublicMenu(ctx: Ctx, slug: string) {
     name: restaurant.name,
     currency: restaurant.currency,
     locale: restaurant.defaultLocale,
-    menus: tree.map(({ name, sections }) => ({
+    // Menu ids are public: a QR code can open a specific menu (#menu-<id>).
+    menus: tree.map(({ id, name, sections }) => ({
+      id,
       name,
       sections: sections.map(({ name, description, items }) => ({
         name,

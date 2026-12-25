@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { db } from "@/db";
 import { getTranslations } from "next-intl/server";
 import { ICONS } from "@/lib/dietary";
+import { MenuTabs } from "./menu-tabs";
 import { formatPrice } from "@/lib/money";
 import { restaurantTag, slugTag } from "@/server/cache";
 import { getPublicMenu } from "@/server/catalog";
@@ -36,9 +37,9 @@ async function PublicMenu({ slug }: { slug: string }) {
   return (
     <div lang={menu.locale} className="mx-auto flex max-w-xl flex-col gap-8 px-5 py-8">
       <h1 className="text-3xl font-semibold tracking-tight">{menu.name}</h1>
-      {menu.menus.map((m, mi) => (
-        <section key={mi} className="flex flex-col gap-6">
-          {menu.menus.length > 1 && <h2 className="text-xl font-semibold">{m.name}</h2>}
+      <MenuTabs menus={menu.menus.map(({ id, name }) => ({ id, name }))}>
+      {menu.menus.map((m) => (
+        <section key={m.id} id={`menu-${m.id}`} data-menu={m.id} className="flex flex-col gap-6">
           {m.sections.map((s, si) => (
             <div key={si} className="flex flex-col gap-3">
               <h3 className="border-b border-zinc-200 pb-1 text-lg font-semibold">{s.name}</h3>
@@ -84,6 +85,7 @@ async function PublicMenu({ slug }: { slug: string }) {
           ))}
         </section>
       ))}
+      </MenuTabs>
     </div>
   );
 }

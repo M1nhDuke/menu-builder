@@ -8,7 +8,8 @@ export type DomainErrorCode =
   | "EMAIL_MISMATCH"
   | "SLUG_TAKEN"
   | "INVALID_PRICE"
-  | "INVALID_LOCALE";
+  | "INVALID_LOCALE"
+  | "INVALID_ORDER";
 
 export class DomainError extends Error {
   constructor(public readonly code: DomainErrorCode) {

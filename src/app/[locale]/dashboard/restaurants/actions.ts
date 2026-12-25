@@ -88,3 +88,15 @@ export async function updateItemAction(locale: string, restaurantId: string, ite
 export async function deleteItemAction(locale: string, restaurantId: string, itemId: string) {
   return editRestaurant(locale, restaurantId, (ctx) => catalog.deleteItem(ctx, itemId));
 }
+
+export async function reorderMenusAction(locale: string, restaurantId: string, ids: string[]) {
+  return editRestaurant(locale, restaurantId, (ctx) => catalog.reorderMenus(ctx, { restaurantId, ids }));
+}
+
+export async function reorderSectionsAction(locale: string, restaurantId: string, menuId: string, ids: string[]) {
+  return editRestaurant(locale, restaurantId, (ctx) => catalog.reorderSections(ctx, { menuId, ids }));
+}
+
+export async function reorderItemsAction(locale: string, restaurantId: string, sectionId: string, ids: string[]) {
+  return editRestaurant(locale, restaurantId, (ctx) => catalog.reorderItems(ctx, { sectionId, ids }));
+}

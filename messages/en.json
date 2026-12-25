@@ -111,7 +111,8 @@
     "SLUG_TAKEN": "This address is already taken.",
     "VALIDATION": "Please check the form and try again.",
     "INVALID_PRICE": "Enter a price like 12.50.",
-    "INVALID_LOCALE": "Choose one of the available languages."
+    "INVALID_LOCALE": "Choose one of the available languages.",
+    "INVALID_ORDER": "The list changed meanwhile. Reload the page and try again."
   },
   "Catalog": {
     "restaurants": "Your restaurants",
@@ -145,7 +146,8 @@
     "removePrice": "Remove",
     "allergens": "Allergens",
     "dietary": "Dietary",
-    "soldOut": "Sold out"
+    "soldOut": "Sold out",
+    "dragHandle": "Drag to reorder"
   },
   "Allergens": {
     "gluten": "Gluten",

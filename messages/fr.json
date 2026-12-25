@@ -111,7 +111,8 @@
     "SLUG_TAKEN": "Cette adresse est déjà prise.",
     "VALIDATION": "Vérifiez le formulaire et réessayez.",
     "INVALID_PRICE": "Saisissez un prix comme 12,50.",
-    "INVALID_LOCALE": "Choisissez une des langues disponibles."
+    "INVALID_LOCALE": "Choisissez une des langues disponibles.",
+    "INVALID_ORDER": "La liste a changé entre-temps. Rechargez la page et réessayez."
   },
   "Catalog": {
     "restaurants": "Vos restaurants",
@@ -145,7 +146,8 @@
     "removePrice": "Retirer",
     "allergens": "Allergènes",
     "dietary": "Régime",
-    "soldOut": "Épuisé"
+    "soldOut": "Épuisé",
+    "dragHandle": "Glisser pour réordonner"
   },
   "Allergens": {
     "gluten": "Gluten",
