@@ -1,8 +1,8 @@
 # menu-builder
 
-Restaurant menu QR builder SaaS. Product spec: `docs/SPEC.md`. Setup and conventions: `README.md`.
+Restaurant menu QR builder SaaS. Setup and conventions: `README.md`.
 
-@AGENTS.md
+What is still to build is in GitHub issue #1 and its sub-issues. For anything already built, read the code: it is the only source that is current.
 
 ## Agent skills
 
@@ -16,4 +16,4 @@ Default five-role vocabulary (`needs-triage`, `needs-info`, `ready-for-agent`, `
 
 ### Domain docs
 
-Single-context: `GLOSSARY.md` + `docs/adr/` at repo root, created lazily. See `docs/agents/domain.md`.
+`GLOSSARY.md` for terms, `docs/adr/` for decisions. See `docs/agents/domain.md`.

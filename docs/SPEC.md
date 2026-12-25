@@ -1,5 +1,7 @@
 # Menu QR Builder — Spec
 
+> **Working spec for the v1 build, not documentation.** It is the short local copy of issue [#1](https://github.com/M1nhDuke/menu-builder/issues/1) and describes intent, so parts of it are already behind the code. For anything already built, read the code. When #1 closes, this file is marked superseded and no longer maintained.
+
 Restaurant owners enter dishes, prices and allergens; get a mobile menu page and printable QR codes. QR codes encode a stable URL, so price changes never require reprinting.
 
 ## Stack
