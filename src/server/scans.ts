@@ -9,7 +9,10 @@ import { ownedRestaurant } from "./catalog";
 import type { Ctx } from "./context";
 
 // Privacy design: docs/adr/0001-anonymous-scan-counting.md
-const RAW_DAYS = 2; // raw scans and salts older than this (in UTC days) are deleted by the rollup
+// Rollup cut-offs in UTC days. A restaurant day ends at most ~12 hours after the UTC day of the
+// same date (UTC-12), so at the 03:15 UTC run a salt from two UTC days ago is finished everywhere.
+const SALT_DAYS = 1; // salts dated before (today - 1) are deleted: past hashes become unlinkable
+const RAW_DAYS = 2; // raw scans are kept a day longer, so a late rollup can still recount them
 const HISTORY_DAYS = 366;
 
 async function saltFor(db: Ctx["db"], day: string) {
@@ -70,7 +73,7 @@ export async function rollupScans(ctx: Ctx, at = new Date()) {
       INSERT INTO scan_daily (restaurant_id, day, table_label, locale, menu_id, scans)
       SELECT restaurant_id, day, table_label, locale, menu_id, count(*) FROM scan_events GROUP BY 1, 2, 3, 4, 5`);
     await tx.execute(sql`DELETE FROM scan_events WHERE day < ${addDays(today, -RAW_DAYS)}`);
-    await tx.execute(sql`DELETE FROM scan_salts WHERE day < ${addDays(today, -RAW_DAYS)}`);
+    await tx.execute(sql`DELETE FROM scan_salts WHERE day < ${addDays(today, -SALT_DAYS)}`);
     await tx.execute(sql`DELETE FROM scan_daily WHERE day < ${addDays(today, -HISTORY_DAYS)}`);
   });
 }
@@ -80,9 +83,8 @@ const statsInput = z.object({ days: z.number().int().min(1).max(HISTORY_DAYS) })
 // Scans for the last `days` restaurant days, today included. Days that still have raw scans are
 // counted live from them; older days come from the rolled-up totals.
 export async function getScanStats(ctx: Ctx, restaurantId: string, input: { days: number; at?: Date }) {
-  const { restaurantId: id } = await ownedRestaurant(ctx, restaurantId);
+  const { restaurantId: id, name, timeZone } = await ownedRestaurant(ctx, restaurantId);
   const { days } = statsInput.parse(input);
-  const [{ timeZone }] = await ctx.db.select({ timeZone: restaurants.timeZone }).from(restaurants).where(eq(restaurants.id, id));
   const to = dayIn(input.at ?? new Date(), timeZone);
   const from = addDays(to, -(days - 1));
 
@@ -106,6 +108,7 @@ export async function getScanStats(ctx: Ctx, restaurantId: string, input: { days
   const ranked = <K>(totals: Map<K, number>) => [...totals].sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0])));
 
   return {
+    restaurant: { id, name },
     total: rows.reduce((n, r) => n + r.scans, 0),
     perDay: Array.from({ length: days }, (_, i) => addDays(from, i)).map((day) => ({ day, scans: byDay.get(day) ?? 0 })),
     perTable: ranked(sum((r) => r.table_label)).map(([table, scans]) => ({ table, scans })),

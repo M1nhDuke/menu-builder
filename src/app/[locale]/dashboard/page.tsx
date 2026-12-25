@@ -52,7 +52,12 @@ async function Dashboard() {
       <section className="flex flex-col gap-3">
         <h2 className="font-semibold">{tc("newRestaurant")}</h2>
         <RestaurantForm
-            timeZones={Intl.supportedValuesOf("timeZone")} action={createRestaurantAction.bind(null, locale)} locales={locales} submit={tc("create")} defaults={{ currency: "EUR", defaultLocale: locale }} />
+          action={createRestaurantAction.bind(null, locale)}
+          locales={locales}
+          timeZones={Intl.supportedValuesOf("timeZone")}
+          submit={tc("create")}
+          defaults={{ currency: "EUR", defaultLocale: locale }}
+        />
       </section>
       )}
     </>

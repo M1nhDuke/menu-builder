@@ -1,6 +1,6 @@
 # Scans are counted anonymously and cannot be recounted
 
-Visitors are recognised by a hash of IP address, user agent and a random salt that changes every restaurant day. Each salt is deleted soon after its day ends, and raw scan rows are deleted once they are rolled up into daily totals (about two days). After that, nobody (including us) can link a scan to a person, tell whether two days' scans came from the same visitor, or recount a past day with different rules: daily totals by table, language and menu are all that remains. We chose this so the product can honestly promise "no cookies, no tracking", with no consent banner on the public menu.
+Visitors are recognised by a hash of IP address, user agent and a random salt that changes every restaurant day. Each salt is deleted by the next daily rollup after its day has ended in every time zone (within about a day), and raw scan rows a day later, once rolled up into daily totals. After that, nobody (including us) can link a scan to a person, tell whether two days' scans came from the same visitor, or recount a past day with different rules: daily totals by table, language and menu are all that remains. We chose this so the product can honestly promise "no cookies, no tracking", with no consent banner on the public menu.
 
 ## Considered Options
 

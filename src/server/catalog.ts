@@ -24,8 +24,14 @@ import { DomainError } from "./errors";
 
 // --- Access: every lookup is scoped to the actor's organization; other orgs' rows are NOT_FOUND.
 
-const ownedFields = { restaurantId: restaurants.id, locale: restaurants.defaultLocale, currency: restaurants.currency };
-type Owned = { restaurantId: string; locale: string; currency: string };
+const ownedFields = {
+  restaurantId: restaurants.id,
+  name: restaurants.name,
+  locale: restaurants.defaultLocale,
+  currency: restaurants.currency,
+  timeZone: restaurants.timeZone,
+};
+type Owned = { restaurantId: string; name: string; locale: string; currency: string; timeZone: string };
 
 async function firstOrNotFound(query: Promise<Owned[]>): Promise<Owned> {
   const [row] = await query;

@@ -2,7 +2,6 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Link } from "@/i18n/navigation";
-import { getRestaurantForEditor } from "@/server/catalog";
 import { DomainError } from "@/server/errors";
 import { getScanStats } from "@/server/scans";
 import { requireSession } from "@/server/session";
@@ -21,10 +20,11 @@ export default function AnalyticsPage({ params, searchParams }: PageProps<"/[loc
 async function Analytics({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const [{ id }, query, { ctx }, t, locale] = await Promise.all([params, searchParams, requireSession(), getTranslations("Analytics"), getLocale()]);
   const days = RANGES.includes(Number(query.days)) ? Number(query.days) : 30;
-  const [restaurant, stats] = await Promise.all([getRestaurantForEditor(ctx, id), getScanStats(ctx, id, { days })]).catch((e) => {
+  const stats = await getScanStats(ctx, id, { days }).catch((e) => {
     if (e instanceof DomainError && e.code === "NOT_FOUND") notFound();
     throw e;
   });
+  const { restaurant } = stats;
   const languageName = new Intl.DisplayNames([locale], { type: "language" });
 
   return (

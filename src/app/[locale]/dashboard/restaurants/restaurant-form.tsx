@@ -22,11 +22,17 @@ export function RestaurantForm({
 }) {
   const t = useTranslations("Catalog");
   const zone = useRef<HTMLSelectElement>(null);
-  // A new restaurant starts in the owner's own time zone (only the browser knows it).
+  // The saved zone is always offered, even if this server's list names it differently.
+  const zones = defaults.timeZone && !timeZones.includes(defaults.timeZone) ? [defaults.timeZone, ...timeZones] : timeZones;
+  // A new restaurant starts in the owner's own time zone (only the browser knows it). Browsers may
+  // use newer names than the server's list (Asia/Kolkata vs Asia/Calcutta), so add it if missing.
   useEffect(() => {
+    const select = zone.current;
     const browser = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    if (!defaults.timeZone && zone.current && timeZones.includes(browser)) zone.current.value = browser;
-  }, [defaults.timeZone, timeZones]);
+    if (defaults.timeZone || !select || !browser) return;
+    if (![...select.options].some((o) => o.value === browser)) select.add(new Option(browser.replaceAll("_", " "), browser), 0);
+    select.value = browser;
+  }, [defaults.timeZone]);
   return (
     <ActionForm action={action} submit={submit} saved={saved} className="flex flex-col gap-3">
       <Input label={t("name")} name="name" required defaultValue={defaults.name} />
@@ -46,7 +52,7 @@ export function RestaurantForm({
       <label className="flex flex-col gap-1 text-sm">
         {t("timeZone")}
         <select ref={zone} name="timeZone" defaultValue={defaults.timeZone ?? "Europe/Paris"} className={inputClass}>
-          {timeZones.map((z) => (
+          {zones.map((z) => (
             <option key={z} value={z}>{z.replaceAll("_", " ")}</option>
           ))}
         </select>
