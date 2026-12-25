@@ -38,11 +38,14 @@ One of Free, Pro or Business: a fixed set of limits an organization works within
 _Avoid_: Tier, package, subscription (a subscription is how a plan is paid for)
 
 **Effective plan**:
-The plan an organization has right now, taking a complimentary plan, a trial and a paid subscription into account, in that order; Free when none applies.
+The plan an organization has right now, taking a complimentary plan, a paid subscription in good standing and a trial into account, in that order; Free when none applies.
 _Avoid_: Current plan, active plan
 
 **Trial**:
-A one-time, 30-day period of Pro for an organization, without payment details.
+A one-time, 30-day period of Pro an owner starts for an organization on Free, without payment details. It is used up once started, even if the organization upgrades during it.
+
+**Trial reminder**:
+The one email sent to an organization's owners a few days before its trial ends, unless it has upgraded by then.
 
 **Complimentary plan**:
 A plan granted by a platform admin that overrides everything else while it lasts: until its end date, or indefinitely if it has none.
