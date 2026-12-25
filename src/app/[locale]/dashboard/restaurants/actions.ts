@@ -20,8 +20,22 @@ function restaurantFields(form: FormData) {
   };
 }
 
+const all = (form: FormData, key: string) => form.getAll(key).map(String);
+
+// Price rows arrive as parallel priceAmount/priceLabel fields; empty rows are dropped.
+// Codes are cast here and validated by the catalog service's schema.
 function itemFields(form: FormData) {
-  return { name: text(form, "name"), description: text(form, "description"), price: text(form, "price") };
+  const labels = all(form, "priceLabel");
+  return {
+    name: text(form, "name"),
+    description: text(form, "description"),
+    status: text(form, "status") as "available",
+    allergens: all(form, "allergens") as never[],
+    dietary: all(form, "dietary") as never[],
+    prices: all(form, "priceAmount")
+      .map((price, i) => ({ price, label: labels[i] }))
+      .filter((p) => p.price.trim() !== ""),
+  };
 }
 
 // Runs an edit and refreshes the restaurant's editor page.

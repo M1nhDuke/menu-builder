@@ -13,6 +13,7 @@ import {
   sections,
   sectionTranslations,
 } from "@/db/schema";
+import { ALLERGENS, DIETARY_TAGS, ITEM_STATUSES, type Allergen, type DietaryTag } from "@/lib/dietary";
 import { isCurrency, parsePrice } from "@/lib/money";
 import { requireMember, requireOwner } from "./access";
 import { revalidateRestaurant } from "./cache";
@@ -194,36 +195,57 @@ export async function deleteSection(ctx: Ctx, sectionId: string) {
   revalidateRestaurant(restaurantId);
 }
 
-const itemInput = z.object({ name: nameInput, description: descriptionInput });
+const itemInput = z.object({
+  name: nameInput,
+  description: descriptionInput,
+  status: z.enum(ITEM_STATUSES).default("available"),
+  allergens: z.array(z.enum(ALLERGENS)).default([]).transform((a) => [...new Set(a)]),
+  dietary: z.array(z.enum(DIETARY_TAGS)).default([]).transform((d) => [...new Set(d)]),
+  prices: z
+    .array(z.object({ price: z.string(), label: z.string().trim().max(50).optional().transform((l) => l || null) }))
+    .min(1)
+    .max(10),
+});
+type ItemInput = z.input<typeof itemInput>;
 
-export async function createItem(ctx: Ctx, input: { sectionId: string; name: string; description?: string; price: string }) {
+// Replaces the item's prices: order is the given order, labels in the restaurant's language.
+async function writePrices(tx: Ctx["db"], itemId: string, locale: string, currency: string, prices: z.output<typeof itemInput>["prices"]) {
+  await tx.delete(itemPrices).where(eq(itemPrices.itemId, itemId));
+  for (const [position, { price, label }] of prices.entries()) {
+    const [row] = await tx
+      .insert(itemPrices)
+      .values({ itemId, position, amount: parseItemPrice(price, currency) })
+      .returning({ id: itemPrices.id });
+    if (label) await tx.insert(itemPriceTranslations).values({ priceId: row.id, locale, label });
+  }
+}
+
+export async function createItem(ctx: Ctx, input: { sectionId: string } & ItemInput) {
   const { restaurantId, locale, currency } = await ownedSection(ctx, input.sectionId);
-  const text = itemInput.parse(input);
-  const price = parseItemPrice(input.price, currency);
+  const { name, description, prices, ...details } = itemInput.parse(input);
   const id = await ctx.db.transaction(async (tx) => {
     const [item] = await tx
       .insert(items)
-      .values({ sectionId: input.sectionId, position: await nextPosition(tx, items, items.sectionId, input.sectionId) })
+      .values({ sectionId: input.sectionId, position: await nextPosition(tx, items, items.sectionId, input.sectionId), ...details })
       .returning({ id: items.id });
-    await tx.insert(itemTranslations).values({ itemId: item.id, locale, ...text });
-    await tx.insert(itemPrices).values({ itemId: item.id, position: 0, amount: price });
+    await tx.insert(itemTranslations).values({ itemId: item.id, locale, name, description });
+    await writePrices(tx, item.id, locale, currency, prices);
     return item.id;
   });
   revalidateRestaurant(restaurantId);
   return id;
 }
 
-// Tracer scope: one price per item (variants arrive with full item editing).
-export async function updateItem(ctx: Ctx, itemId: string, input: { name: string; description?: string; price: string }) {
+export async function updateItem(ctx: Ctx, itemId: string, input: ItemInput) {
   const { restaurantId, locale, currency } = await ownedItem(ctx, itemId);
-  const text = itemInput.parse(input);
-  const price = parseItemPrice(input.price, currency);
+  const { name, description, prices, ...details } = itemInput.parse(input);
   await ctx.db.transaction(async (tx) => {
+    await tx.update(items).set(details).where(eq(items.id, itemId));
     await tx
       .insert(itemTranslations)
-      .values({ itemId, locale, ...text })
-      .onConflictDoUpdate({ target: [itemTranslations.itemId, itemTranslations.locale], set: text });
-    await tx.update(itemPrices).set({ amount: price }).where(and(eq(itemPrices.itemId, itemId), eq(itemPrices.position, 0)));
+      .values({ itemId, locale, name, description })
+      .onConflictDoUpdate({ target: [itemTranslations.itemId, itemTranslations.locale], set: { name, description } });
+    await writePrices(tx, itemId, locale, currency, prices);
   });
   revalidateRestaurant(restaurantId);
 }
@@ -258,7 +280,15 @@ async function loadTree(db: Ctx["db"], restaurant: { id: string; defaultLocale: 
 
   const itemRows = sectionIds.length
     ? await db
-        .select({ id: items.id, sectionId: items.sectionId, name: itemTranslations.name, description: itemTranslations.description })
+        .select({
+          id: items.id,
+          sectionId: items.sectionId,
+          status: items.status,
+          allergens: items.allergens,
+          dietary: items.dietary,
+          name: itemTranslations.name,
+          description: itemTranslations.description,
+        })
         .from(items)
         .leftJoin(itemTranslations, and(eq(itemTranslations.itemId, items.id), eq(itemTranslations.locale, locale)))
         .where(inArray(items.sectionId, sectionIds))
@@ -290,6 +320,9 @@ async function loadTree(db: Ctx["db"], restaurant: { id: string; defaultLocale: 
             id: i.id,
             name: i.name ?? "",
             description: i.description ?? null,
+            status: i.status,
+            allergens: i.allergens as Allergen[],
+            dietary: i.dietary as DietaryTag[],
             prices: priceRows.filter((p) => p.itemId === i.id).map(({ amount, label }) => ({ amount, label })),
           })),
       })),
@@ -317,7 +350,16 @@ export async function getPublicMenu(ctx: Ctx, slug: string) {
       sections: sections.map(({ name, description, items }) => ({
         name,
         description,
-        items: items.map(({ name, description, prices }) => ({ name, description, prices })),
+        items: items
+          .filter((i) => i.status !== "hidden")
+          .map(({ name, description, status, allergens, dietary, prices }) => ({
+            name,
+            description,
+            soldOut: status === "sold_out",
+            allergens,
+            dietary,
+            prices,
+          })),
       })),
     })),
   };

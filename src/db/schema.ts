@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import { integer, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { organization } from "./auth-schema";
 
@@ -76,6 +77,9 @@ export const items = pgTable("items", {
     .notNull()
     .references(() => sections.id, { onDelete: "cascade" }),
   position: position(),
+  status: text("status", { enum: ["available", "sold_out", "hidden"] }).notNull().default("available"),
+  allergens: text("allergens").array().notNull().default(sql`'{}'`), // codes from src/lib/dietary.ts
+  dietary: text("dietary").array().notNull().default(sql`'{}'`),
 });
 
 export const itemTranslations = pgTable(

@@ -136,6 +136,43 @@
     "description": "Description",
     "price": "Prix",
     "delete": "Supprimer",
-    "noRestaurants": "Aucun restaurant pour l'instant. Créez le premier ci-dessous."
+    "noRestaurants": "Aucun restaurant pour l'instant. Créez le premier ci-dessous.",
+    "availability": "Disponibilité",
+    "prices": "Prix ({currency})",
+    "priceLabel": "Libellé",
+    "priceLabelHint": "ex. Verre",
+    "addPrice": "+ Ajouter un prix",
+    "removePrice": "Retirer",
+    "allergens": "Allergènes",
+    "dietary": "Régime",
+    "soldOut": "Épuisé"
+  },
+  "Allergens": {
+    "gluten": "Gluten",
+    "crustaceans": "Crustacés",
+    "eggs": "Œufs",
+    "fish": "Poisson",
+    "peanuts": "Arachides",
+    "soy": "Soja",
+    "milk": "Lait",
+    "nuts": "Fruits à coque",
+    "celery": "Céleri",
+    "mustard": "Moutarde",
+    "sesame": "Sésame",
+    "sulphites": "Sulfites",
+    "lupin": "Lupin",
+    "molluscs": "Mollusques"
+  },
+  "Dietary": {
+    "vegetarian": "Végétarien",
+    "vegan": "Végan",
+    "gluten_free": "Sans gluten",
+    "spicy": "Épicé",
+    "halal": "Halal"
+  },
+  "ItemStatus": {
+    "available": "Disponible",
+    "sold_out": "Épuisé",
+    "hidden": "Masqué"
   }
 }

@@ -2,6 +2,8 @@ import { cacheLife, cacheTag } from "next/cache";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { db } from "@/db";
+import { getTranslations } from "next-intl/server";
+import { ICONS } from "@/lib/dietary";
 import { formatPrice } from "@/lib/money";
 import { restaurantTag, slugTag } from "@/server/cache";
 import { getPublicMenu } from "@/server/catalog";
@@ -25,6 +27,11 @@ async function PublicMenu({ slug }: { slug: string }) {
   const menu = await getPublicMenu({ db, actor: null }, slug);
   cacheTag(menu ? restaurantTag(menu.id) : slugTag(slug.toLowerCase()));
   if (!menu) notFound();
+  const [tAllergens, tDietary, tCatalog] = await Promise.all([
+    getTranslations({ locale: menu.locale, namespace: "Allergens" }),
+    getTranslations({ locale: menu.locale, namespace: "Dietary" }),
+    getTranslations({ locale: menu.locale, namespace: "Catalog" }),
+  ]);
 
   return (
     <div lang={menu.locale} className="mx-auto flex max-w-xl flex-col gap-8 px-5 py-8">
@@ -38,10 +45,29 @@ async function PublicMenu({ slug }: { slug: string }) {
               {s.description && <p className="text-sm text-zinc-600">{s.description}</p>}
               <ul className="flex flex-col gap-4">
                 {s.items.map((item, ii) => (
-                  <li key={ii} className="flex justify-between gap-4">
-                    <div>
-                      <p className="font-medium">{item.name}</p>
+                  <li key={ii} className={`flex justify-between gap-4 ${item.soldOut ? "opacity-60" : ""}`}>
+                    <div className="flex flex-col gap-1">
+                      <p className="font-medium">
+                        {item.name}
+                        {item.soldOut && (
+                          <span className="ml-2 rounded bg-zinc-200 px-1.5 py-0.5 text-xs font-semibold uppercase">{tCatalog("soldOut")}</span>
+                        )}
+                      </p>
                       {item.description && <p className="text-sm text-zinc-600">{item.description}</p>}
+                      {(item.allergens.length > 0 || item.dietary.length > 0) && (
+                        <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-zinc-600">
+                          {item.dietary.map((d) => (
+                            <li key={d}>
+                              <span aria-hidden>{ICONS[d]}</span> {tDietary(d)}
+                            </li>
+                          ))}
+                          {item.allergens.map((a) => (
+                            <li key={a}>
+                              <span aria-hidden>{ICONS[a]}</span> {tAllergens(a)}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
                     </div>
                     <p className="whitespace-nowrap text-right">
                       {item.prices.map((p, pi) => (

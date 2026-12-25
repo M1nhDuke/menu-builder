@@ -2,13 +2,14 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ActionForm, Input } from "@/components/action-form";
-import { toPriceInput } from "@/lib/money";
+import { formatPrice, toPriceInput } from "@/lib/money";
 import { getRestaurantForEditor } from "@/server/catalog";
 import { DomainError } from "@/server/errors";
 import { listLocales } from "@/server/locales";
 import { requireSession } from "@/server/session";
 import * as actions from "../actions";
 import { RestaurantForm } from "../restaurant-form";
+import { ItemForm } from "./item-form";
 
 export default function RestaurantPage({ params }: PageProps<"/[locale]/dashboard/restaurants/[id]">) {
   return (
@@ -65,20 +66,39 @@ async function RestaurantEditor({ params }: { params: Promise<{ id: string }> })
                   <ActionForm action={actions.deleteSectionAction.bind(null, locale, rid, section.id)} submit={t("delete")} variant="danger" />
                 </div>
                 {section.items.map((item) => (
-                  <div key={item.id} className="flex flex-wrap items-end gap-3">
-                    <ActionForm action={actions.updateItemAction.bind(null, locale, rid, item.id)} submit={t("save")} saved={t("saved")}>
-                      <Input label={t("itemName")} name="name" required defaultValue={item.name} />
-                      <Input label={t("description")} name="description" defaultValue={item.description ?? ""} />
-                      <Input label={`${t("price")} (${restaurant.currency})`} name="price" required inputMode="decimal" size={7} defaultValue={toPriceInput(item.prices[0]?.amount ?? 0, restaurant.currency)} />
-                    </ActionForm>
-                    <ActionForm action={actions.deleteItemAction.bind(null, locale, rid, item.id)} submit={t("delete")} variant="danger" />
-                  </div>
+                  <details key={item.id} className="rounded-md border border-zinc-200 dark:border-zinc-800">
+                    <summary className="flex cursor-pointer flex-wrap items-baseline justify-between gap-2 p-3">
+                      <span className={item.status === "hidden" ? "text-zinc-400 line-through" : ""}>{item.name}</span>
+                      <span className="text-sm text-zinc-500">
+                        {item.status === "sold_out" && `${t("soldOut")} · `}
+                        {item.prices.map((p) => formatPrice(p.amount, restaurant.currency, locale)).join(" / ")}
+                      </span>
+                    </summary>
+                    <div className="flex flex-col gap-2 p-3 pt-0">
+                      <ItemForm
+                        action={actions.updateItemAction.bind(null, locale, rid, item.id)}
+                        submit={t("save")}
+                        saved={t("saved")}
+                        currency={restaurant.currency}
+                        defaults={{
+                          name: item.name,
+                          description: item.description ?? "",
+                          status: item.status,
+                          allergens: item.allergens,
+                          dietary: item.dietary,
+                          prices: item.prices.map((p) => ({ label: p.label ?? "", price: toPriceInput(p.amount, restaurant.currency) })),
+                        }}
+                      />
+                      <ActionForm action={actions.deleteItemAction.bind(null, locale, rid, item.id)} submit={t("delete")} variant="danger" />
+                    </div>
+                  </details>
                 ))}
-                <ActionForm action={actions.createItemAction.bind(null, locale, rid, section.id)} submit={t("addItem")}>
-                  <Input label={t("itemName")} name="name" required />
-                  <Input label={t("description")} name="description" />
-                  <Input label={`${t("price")} (${restaurant.currency})`} name="price" required inputMode="decimal" size={7} />
-                </ActionForm>
+                <details>
+                  <summary className="cursor-pointer text-sm font-medium">{t("addItem")}</summary>
+                  <div className="pt-2">
+                    <ItemForm action={actions.createItemAction.bind(null, locale, rid, section.id)} submit={t("addItem")} currency={restaurant.currency} />
+                  </div>
+                </details>
               </div>
             ))}
 

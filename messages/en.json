@@ -136,6 +136,43 @@
     "description": "Description",
     "price": "Price",
     "delete": "Delete",
-    "noRestaurants": "No restaurant yet. Create your first one below."
+    "noRestaurants": "No restaurant yet. Create your first one below.",
+    "availability": "Availability",
+    "prices": "Prices ({currency})",
+    "priceLabel": "Label",
+    "priceLabelHint": "e.g. Glass",
+    "addPrice": "+ Add a price",
+    "removePrice": "Remove",
+    "allergens": "Allergens",
+    "dietary": "Dietary",
+    "soldOut": "Sold out"
+  },
+  "Allergens": {
+    "gluten": "Gluten",
+    "crustaceans": "Crustaceans",
+    "eggs": "Eggs",
+    "fish": "Fish",
+    "peanuts": "Peanuts",
+    "soy": "Soy",
+    "milk": "Milk",
+    "nuts": "Tree nuts",
+    "celery": "Celery",
+    "mustard": "Mustard",
+    "sesame": "Sesame",
+    "sulphites": "Sulphites",
+    "lupin": "Lupin",
+    "molluscs": "Molluscs"
+  },
+  "Dietary": {
+    "vegetarian": "Vegetarian",
+    "vegan": "Vegan",
+    "gluten_free": "Gluten-free",
+    "spicy": "Spicy",
+    "halal": "Halal"
+  },
+  "ItemStatus": {
+    "available": "Available",
+    "sold_out": "Sold out",
+    "hidden": "Hidden"
   }
 }
