@@ -1,6 +1,7 @@
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import postgres from "postgres";
+import { ensureBucket } from "../scripts/storage-setup.mjs";
 
 // Bring the test database to the latest schema once per run.
 export default async function setup() {
@@ -12,4 +13,5 @@ export default async function setup() {
   } finally {
     await client.end();
   }
+  await ensureBucket(process.env.TEST_S3_BUCKET ?? "menu-builder-test");
 }

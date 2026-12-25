@@ -27,6 +27,15 @@ export const restaurants = pgTable("restaurants", {
   name: text("name").notNull(),
   currency: text("currency").notNull(), // ISO 4217
   defaultLocale: text("default_locale").notNull().references(() => locales.code),
+  // Branding: image columns hold storage object keys, not URLs (the public origin can change).
+  logoKey: text("logo_key"),
+  coverKey: text("cover_key"),
+  accentColor: text("accent_color"),
+  phone: text("phone"),
+  email: text("email"),
+  address: text("address"),
+  website: text("website"),
+  hours: text("hours"), // free text, one line per day range
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -80,6 +89,7 @@ export const items = pgTable("items", {
   status: text("status", { enum: ["available", "sold_out", "hidden"] }).notNull().default("available"),
   allergens: text("allergens").array().notNull().default(sql`'{}'`), // codes from src/lib/dietary.ts
   dietary: text("dietary").array().notNull().default(sql`'{}'`),
+  photoKey: text("photo_key"),
 });
 
 export const itemTranslations = pgTable(

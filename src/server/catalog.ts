@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, max, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, max, sql, type SQL } from "drizzle-orm";
 import type { AnyPgColumn, PgTable } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import {
@@ -17,6 +17,7 @@ import { ALLERGENS, DIETARY_TAGS, ITEM_STATUSES, type Allergen, type DietaryTag 
 import { isCurrency, parsePrice } from "@/lib/money";
 import { requireMember, requireOwner } from "./access";
 import { revalidateRestaurant } from "./cache";
+import { deleteObjects, publicUrl } from "./storage";
 import type { Ctx } from "./context";
 import { DomainError } from "./errors";
 
@@ -65,7 +66,7 @@ async function ownedSection(ctx: Ctx, sectionId: string) {
   );
 }
 
-async function ownedItem(ctx: Ctx, itemId: string) {
+export async function ownedItem(ctx: Ctx, itemId: string) {
   const { orgId } = await requireMember(ctx);
   return firstOrNotFound(
     ctx.db
@@ -167,9 +168,21 @@ export async function createMenu(ctx: Ctx, input: { restaurantId: string; name: 
   return id;
 }
 
+// Dish photos under a menu, section or item, collected before the cascade removes their rows.
+function photoKeysWhere(db: Ctx["db"], where: SQL) {
+  return db
+    .select({ key: items.photoKey })
+    .from(items)
+    .innerJoin(sections, eq(sections.id, items.sectionId))
+    .where(and(where, isNotNull(items.photoKey)))
+    .then((rows) => rows.map((r) => r.key));
+}
+
 export async function deleteMenu(ctx: Ctx, menuId: string) {
   const { restaurantId } = await ownedMenu(ctx, menuId);
+  const photos = await photoKeysWhere(ctx.db, eq(sections.menuId, menuId));
   await ctx.db.delete(menus).where(eq(menus.id, menuId));
+  await deleteObjects(photos);
   revalidateRestaurant(restaurantId);
 }
 
@@ -192,7 +205,9 @@ export async function createSection(ctx: Ctx, input: { menuId: string; name: str
 
 export async function deleteSection(ctx: Ctx, sectionId: string) {
   const { restaurantId } = await ownedSection(ctx, sectionId);
+  const photos = await photoKeysWhere(ctx.db, eq(sections.id, sectionId));
   await ctx.db.delete(sections).where(eq(sections.id, sectionId));
+  await deleteObjects(photos);
   revalidateRestaurant(restaurantId);
 }
 
@@ -253,7 +268,9 @@ export async function updateItem(ctx: Ctx, itemId: string, input: ItemInput) {
 
 export async function deleteItem(ctx: Ctx, itemId: string) {
   const { restaurantId } = await ownedItem(ctx, itemId);
+  const photos = await photoKeysWhere(ctx.db, eq(items.id, itemId));
   await ctx.db.delete(items).where(eq(items.id, itemId));
+  await deleteObjects(photos);
   revalidateRestaurant(restaurantId);
 }
 
@@ -326,6 +343,7 @@ async function loadTree(db: Ctx["db"], restaurant: { id: string; defaultLocale: 
           id: items.id,
           sectionId: items.sectionId,
           status: items.status,
+          photoKey: items.photoKey,
           allergens: items.allergens,
           dietary: items.dietary,
           name: itemTranslations.name,
@@ -363,6 +381,7 @@ async function loadTree(db: Ctx["db"], restaurant: { id: string; defaultLocale: 
             name: i.name ?? "",
             description: i.description ?? null,
             status: i.status,
+            photoUrl: publicUrl(i.photoKey),
             allergens: i.allergens as Allergen[],
             dietary: i.dietary as DietaryTag[],
             prices: priceRows.filter((p) => p.itemId === i.id).map(({ amount, label }) => ({ amount, label })),
@@ -374,7 +393,12 @@ async function loadTree(db: Ctx["db"], restaurant: { id: string; defaultLocale: 
 export async function getRestaurantForEditor(ctx: Ctx, restaurantId: string) {
   const { restaurantId: id } = await ownedRestaurant(ctx, restaurantId);
   const [restaurant] = await ctx.db.select().from(restaurants).where(eq(restaurants.id, id));
-  return { ...restaurant, menus: await loadTree(ctx.db, restaurant) };
+  return {
+    ...restaurant,
+    logoUrl: publicUrl(restaurant.logoKey),
+    coverUrl: publicUrl(restaurant.coverKey),
+    menus: await loadTree(ctx.db, restaurant),
+  };
 }
 
 // Public, unauthenticated read. Ids are stripped: guests only need what's shown.
@@ -387,6 +411,16 @@ export async function getPublicMenu(ctx: Ctx, slug: string) {
     name: restaurant.name,
     currency: restaurant.currency,
     locale: restaurant.defaultLocale,
+    logoUrl: publicUrl(restaurant.logoKey),
+    coverUrl: publicUrl(restaurant.coverKey),
+    accentColor: restaurant.accentColor,
+    contact: {
+      phone: restaurant.phone,
+      email: restaurant.email,
+      address: restaurant.address,
+      website: restaurant.website,
+      hours: restaurant.hours,
+    },
     // Menu ids are public: a QR code can open a specific menu (#menu-<id>).
     menus: tree.map(({ id, name, sections }) => ({
       id,
@@ -396,9 +430,10 @@ export async function getPublicMenu(ctx: Ctx, slug: string) {
         description,
         items: items
           .filter((i) => i.status !== "hidden")
-          .map(({ name, description, status, allergens, dietary, prices }) => ({
+          .map(({ name, description, status, allergens, dietary, prices, photoUrl }) => ({
             name,
             description,
+            photoUrl,
             soldOut: status === "sold_out",
             allergens,
             dietary,

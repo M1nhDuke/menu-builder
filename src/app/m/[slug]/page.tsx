@@ -3,6 +3,9 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { db } from "@/db";
 import { getTranslations } from "next-intl/server";
+import Image from "next/image";
+import type { CSSProperties } from "react";
+import { textColorOn } from "@/lib/color";
 import { ICONS } from "@/lib/dietary";
 import { MenuTabs } from "./menu-tabs";
 import { formatPrice } from "@/lib/money";
@@ -28,26 +31,48 @@ async function PublicMenu({ slug }: { slug: string }) {
   const menu = await getPublicMenu({ db, actor: null }, slug);
   cacheTag(menu ? restaurantTag(menu.id) : slugTag(slug.toLowerCase()));
   if (!menu) notFound();
-  const [tAllergens, tDietary, tCatalog] = await Promise.all([
+  const [tAllergens, tDietary, tCatalog, t] = await Promise.all([
     getTranslations({ locale: menu.locale, namespace: "Allergens" }),
     getTranslations({ locale: menu.locale, namespace: "Dietary" }),
     getTranslations({ locale: menu.locale, namespace: "Catalog" }),
+    getTranslations({ locale: menu.locale, namespace: "PublicMenu" }),
   ]);
+  const { contact } = menu;
+  const accent = menu.accentColor ? ({ "--accent": menu.accentColor, "--accent-text": textColorOn(menu.accentColor) } as CSSProperties) : undefined;
 
   return (
-    <div lang={menu.locale} className="mx-auto flex max-w-xl flex-col gap-8 px-5 py-8">
-      <h1 className="text-3xl font-semibold tracking-tight">{menu.name}</h1>
+    <div lang={menu.locale} style={accent} className="mx-auto flex max-w-xl flex-col gap-8 px-5 py-8">
+      <header className="flex flex-col gap-4">
+        {menu.coverUrl && (
+          <div className="relative -mx-5 -mt-8 aspect-[5/2] overflow-hidden sm:mx-0 sm:mt-0 sm:rounded-lg">
+            <Image src={menu.coverUrl} alt="" fill unoptimized priority sizes="(min-width: 640px) 576px, 100vw" className="object-cover" />
+          </div>
+        )}
+        <div className="flex items-center gap-4">
+          {menu.logoUrl && (
+            <div className="relative size-16 shrink-0 overflow-hidden rounded-full border border-zinc-200 bg-white">
+              <Image src={menu.logoUrl} alt="" fill unoptimized sizes="64px" className="object-contain" />
+            </div>
+          )}
+          <h1 className="text-3xl font-semibold tracking-tight">{menu.name}</h1>
+        </div>
+      </header>
       <MenuTabs menus={menu.menus.map(({ id, name }) => ({ id, name }))}>
       {menu.menus.map((m) => (
         <section key={m.id} id={`menu-${m.id}`} data-menu={m.id} className="flex flex-col gap-6">
           {m.sections.map((s, si) => (
             <div key={si} className="flex flex-col gap-3">
-              <h3 className="border-b border-zinc-200 pb-1 text-lg font-semibold">{s.name}</h3>
+              <h3 className="border-b-2 border-[var(--accent,#e4e4e7)] pb-1 text-lg font-semibold">{s.name}</h3>
               {s.description && <p className="text-sm text-zinc-600">{s.description}</p>}
               <ul className="flex flex-col gap-4">
                 {s.items.map((item, ii) => (
-                  <li key={ii} className={`flex justify-between gap-4 ${item.soldOut ? "opacity-60" : ""}`}>
-                    <div className="flex flex-col gap-1">
+                  <li key={ii} className={`flex gap-4 ${item.soldOut ? "opacity-60" : ""}`}>
+                    {item.photoUrl && (
+                      <div className="relative size-20 shrink-0 overflow-hidden rounded-md bg-zinc-100 sm:size-24">
+                        <Image src={item.photoUrl} alt="" fill unoptimized sizes="96px" className="object-cover" />
+                      </div>
+                    )}
+                    <div className="flex flex-1 flex-col gap-1">
                       <p className="font-medium">
                         {item.name}
                         {item.soldOut && (
@@ -86,6 +111,23 @@ async function PublicMenu({ slug }: { slug: string }) {
         </section>
       ))}
       </MenuTabs>
+
+      {Object.values(contact).some(Boolean) && (
+        <footer className="flex flex-col gap-2 border-t border-zinc-200 pt-6 text-sm text-zinc-700">
+          <h2 className="font-semibold">{t("contact")}</h2>
+          {contact.hours && <p className="whitespace-pre-line">{contact.hours}</p>}
+          {contact.address && <p>{contact.address}</p>}
+          <p className="flex flex-wrap gap-x-4 gap-y-1">
+            {contact.phone && <a href={`tel:${contact.phone.replace(/[^\d+]/g, "")}`} className="underline">{contact.phone}</a>}
+            {contact.email && <a href={`mailto:${contact.email}`} className="underline">{contact.email}</a>}
+            {contact.website && (
+              <a href={contact.website} rel="noopener nofollow" target="_blank" className="underline">
+                {t("website")}
+              </a>
+            )}
+          </p>
+        </footer>
+      )}
     </div>
   );
 }

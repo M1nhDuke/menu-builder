@@ -9,7 +9,8 @@ export type DomainErrorCode =
   | "SLUG_TAKEN"
   | "INVALID_PRICE"
   | "INVALID_LOCALE"
-  | "INVALID_ORDER";
+  | "INVALID_ORDER"
+  | "INVALID_IMAGE";
 
 export class DomainError extends Error {
   constructor(public readonly code: DomainErrorCode) {

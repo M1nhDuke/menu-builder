@@ -112,7 +112,8 @@
     "VALIDATION": "Vérifiez le formulaire et réessayez.",
     "INVALID_PRICE": "Saisissez un prix comme 12,50.",
     "INVALID_LOCALE": "Choisissez une des langues disponibles.",
-    "INVALID_ORDER": "La liste a changé entre-temps. Rechargez la page et réessayez."
+    "INVALID_ORDER": "La liste a changé entre-temps. Rechargez la page et réessayez.",
+    "INVALID_IMAGE": "Choisissez une image JPEG, PNG ou WebP de 5 Mo maximum."
   },
   "Catalog": {
     "restaurants": "Vos restaurants",
@@ -195,5 +196,32 @@
     "print": "Imprimer / Enregistrer en PDF",
     "back": "Retour",
     "scanToView": "Scannez pour voir la carte"
+  },
+  "Branding": {
+    "title": "Identité & contact",
+    "logo": "Logo",
+    "cover": "Image de couverture",
+    "photo": "Photo",
+    "upload": "Ajouter une image",
+    "replace": "Remplacer",
+    "remove": "Retirer",
+    "uploading": "Envoi…",
+    "hint": "JPEG, PNG ou WebP, 5 Mo maximum",
+    "uploadFailed": "L’envoi a échoué. Vérifiez votre connexion et réessayez.",
+    "accent": "Couleur d’accent",
+    "useAccent": "Utiliser une couleur d’accent",
+    "phone": "Téléphone",
+    "email": "E-mail",
+    "address": "Adresse",
+    "website": "Site web",
+    "hours": "Horaires",
+    "hoursHint": "ex. Mar–Sam 12h–14h, 19h–22h",
+    "save": "Enregistrer",
+    "saved": "Enregistré."
+  },
+  "PublicMenu": {
+    "contact": "Contact & horaires",
+    "call": "Appeler",
+    "website": "Site web"
   }
 }

@@ -8,7 +8,8 @@ Requires Node 26, pnpm and Docker.
 
 ```sh
 cp .env.example .env        # all env vars are documented there
-docker compose up -d        # Postgres (app db + test db)
+docker compose up -d        # Postgres (app db + test db) and S3 storage
+pnpm storage:setup          # create the image bucket (once)
 pnpm install
 pnpm db:migrate             # apply migrations to the app db
 pnpm dev                    # http://localhost:3000
@@ -30,4 +31,5 @@ pnpm test                   # Vitest against the real test db; migrates it autom
 - Business logic lives in domain services under `src/server/`: plain functions taking a `Ctx` (db + actor) and validating their own input with Zod. Server actions and route handlers stay thin.
 - Service tests use the `ctx` fixture from `test/fixtures.ts`: each test runs in a transaction that is rolled back.
 - Schema changes: edit `src/db/schema.ts`, then `pnpm db:generate`. Data/seed migrations: `pnpm db:generate --custom --name <name>`, then write the SQL.
+- Images go straight from the browser to S3-compatible storage through presigned URLs. Locally that is SeaweedFS (MinIO no longer publishes container images); in production, Cloudflare R2: set the `S3_*` variables, make the bucket public (r2.dev or a custom domain, which is `S3_PUBLIC_URL`) and add a CORS rule allowing `PUT` from the app's origin. Tests use their own bucket, created automatically.
 - The test database is created by `docker/postgres-init.sql` on the volume's first start only. If `pnpm test` says it does not exist, recreate the volume: `docker compose down -v && docker compose up -d`.

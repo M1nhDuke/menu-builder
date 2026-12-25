@@ -112,7 +112,8 @@
     "VALIDATION": "Please check the form and try again.",
     "INVALID_PRICE": "Enter a price like 12.50.",
     "INVALID_LOCALE": "Choose one of the available languages.",
-    "INVALID_ORDER": "The list changed meanwhile. Reload the page and try again."
+    "INVALID_ORDER": "The list changed meanwhile. Reload the page and try again.",
+    "INVALID_IMAGE": "Choose a JPEG, PNG or WebP image up to 5 MB."
   },
   "Catalog": {
     "restaurants": "Your restaurants",
@@ -195,5 +196,32 @@
     "print": "Print / Save as PDF",
     "back": "Back",
     "scanToView": "Scan to see the menu"
+  },
+  "Branding": {
+    "title": "Branding & contact",
+    "logo": "Logo",
+    "cover": "Cover image",
+    "photo": "Photo",
+    "upload": "Upload an image",
+    "replace": "Replace",
+    "remove": "Remove",
+    "uploading": "Uploading…",
+    "hint": "JPEG, PNG or WebP, up to 5 MB",
+    "uploadFailed": "The upload failed. Check your connection and try again.",
+    "accent": "Accent color",
+    "useAccent": "Use an accent color",
+    "phone": "Phone",
+    "email": "Email",
+    "address": "Address",
+    "website": "Website",
+    "hours": "Opening hours",
+    "hoursHint": "e.g. Tue–Sat 12:00–14:00, 19:00–22:00",
+    "save": "Save",
+    "saved": "Saved."
+  },
+  "PublicMenu": {
+    "contact": "Contact & hours",
+    "call": "Call",
+    "website": "Website"
   }
 }

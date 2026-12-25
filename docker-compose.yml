@@ -16,5 +16,17 @@ services:
       timeout: 5s
       retries: 20
 
+  # S3-compatible storage for images (Cloudflare R2 in production). SeaweedFS because
+  # MinIO no longer publishes container images. Create the bucket with `pnpm storage:setup`.
+  s3:
+    image: chrislusf/seaweedfs
+    command: server -s3 -s3.config=/etc/s3.json -dir=/data
+    ports:
+      - "8333:8333"
+    volumes:
+      - s3data:/data
+      - ./docker/s3.json:/etc/s3.json:ro
+
 volumes:
   pgdata:
+  s3data:

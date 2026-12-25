@@ -36,7 +36,7 @@ export function MenuTabs({ menus, children }: { menus: { id: string; name: strin
                 setActive(m.id);
                 history.replaceState(null, "", `#menu-${m.id}`);
               }}
-              className={`shrink-0 rounded-full px-4 py-1.5 text-sm font-medium ${m.id === active ? "bg-zinc-900 text-white" : "bg-zinc-100"}`}
+              className={`shrink-0 rounded-full px-4 py-1.5 text-sm font-medium ${m.id === active ? "bg-[var(--accent,#18181b)] text-[var(--accent-text,#fff)]" : "bg-zinc-100"}`}
             >
               {m.name}
             </a>

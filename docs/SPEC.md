@@ -9,7 +9,7 @@ Restaurant owners enter dishes, prices and allergens; get a mobile menu page and
 - **Better Auth** (email+password with verification, Google; organizations + admin plugins; built-in rate limiting).
 - **Stripe** (Checkout, Customer Portal, webhooks, Stripe Tax). Plans sold in EUR only.
 - **Resend** + `@react-email/render` with plain JSX templates, strings from the next-intl message files (EN/FR). `@react-email/components` is deprecated upstream, so no component library.
-- **Cloudflare R2** for dish photos (direct upload, 5 MB cap, image types only).
+- **Cloudflare R2** for logos, covers and dish photos (direct upload via presigned PUT with signed type and length, 5 MB cap, JPEG/PNG/WebP verified by signature bytes). Local development uses SeaweedFS as the S3-compatible store (MinIO stopped publishing container images).
 - Tailwind + shadcn/ui, next-intl, dnd-kit, `qrcode`, Recharts, Zod, pnpm.
 - Hosting: Vercel.
 - Tests: Vitest (logic), Playwright (one happy path), GitHub Actions CI.

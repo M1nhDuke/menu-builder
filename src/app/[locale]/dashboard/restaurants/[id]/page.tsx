@@ -11,6 +11,9 @@ import { listLocales } from "@/server/locales";
 import { requireSession } from "@/server/session";
 import * as actions from "../actions";
 import { RestaurantForm } from "../restaurant-form";
+import { BrandingForm } from "./branding-form";
+import { updateBrandingAction } from "./branding-actions";
+import { ImageUpload } from "./image-upload";
 import { ItemForm } from "./item-form";
 
 export default function RestaurantPage({ params }: PageProps<"/[locale]/dashboard/restaurants/[id]">) {
@@ -22,7 +25,13 @@ export default function RestaurantPage({ params }: PageProps<"/[locale]/dashboar
 }
 
 async function RestaurantEditor({ params }: { params: Promise<{ id: string }> }) {
-  const [{ id }, { ctx, active }, t, locale] = await Promise.all([params, requireSession(), getTranslations("Catalog"), getLocale()]);
+  const [{ id }, { ctx, active }, t, tb, locale] = await Promise.all([
+    params,
+    requireSession(),
+    getTranslations("Catalog"),
+    getTranslations("Branding"),
+    getLocale(),
+  ]);
   const restaurant = await getRestaurantForEditor(ctx, id).catch((e) => {
     if (e instanceof DomainError && e.code === "NOT_FOUND") notFound();
     throw e;
@@ -54,6 +63,34 @@ async function RestaurantEditor({ params }: { params: Promise<{ id: string }> })
         </div>
       </details>
       )}
+
+      <details className="rounded-md border border-zinc-200 p-4 dark:border-zinc-800">
+        <summary className="cursor-pointer font-semibold">{tb("title")}</summary>
+        <div className="mt-4 flex flex-col gap-6">
+          <div className="flex flex-wrap gap-8">
+            <ImageUpload locale={locale} restaurantId={rid} target={{ kind: "logo", restaurantId: rid }} currentUrl={restaurant.logoUrl} label={tb("logo")} />
+            <ImageUpload
+              locale={locale}
+              restaurantId={rid}
+              target={{ kind: "cover", restaurantId: rid }}
+              currentUrl={restaurant.coverUrl}
+              label={tb("cover")}
+              aspect="aspect-[2/1]"
+            />
+          </div>
+          <BrandingForm
+            action={updateBrandingAction.bind(null, locale, rid)}
+            defaults={{
+              accentColor: restaurant.accentColor,
+              phone: restaurant.phone ?? "",
+              email: restaurant.email ?? "",
+              address: restaurant.address ?? "",
+              website: restaurant.website ?? "",
+              hours: restaurant.hours ?? "",
+            }}
+          />
+        </div>
+      </details>
 
       <section className="flex flex-col gap-6">
         <h2 className="text-xl font-semibold">{t("menus")}</h2>
@@ -95,6 +132,13 @@ async function RestaurantEditor({ params }: { params: Promise<{ id: string }> })
                                   </span>
                                 </summary>
                                 <div className="flex flex-col gap-2 p-3 pt-0">
+                                  <ImageUpload
+                                    locale={locale}
+                                    restaurantId={rid}
+                                    target={{ kind: "photo", itemId: item.id }}
+                                    currentUrl={item.photoUrl}
+                                    label={tb("photo")}
+                                  />
                                   <ItemForm
                                     action={actions.updateItemAction.bind(null, locale, rid, item.id)}
                                     submit={t("save")}
