@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import { ITEM_STATUSES } from "../lib/dietary";
 import { integer, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { organization } from "./auth-schema";
 
@@ -86,7 +87,7 @@ export const items = pgTable("items", {
     .notNull()
     .references(() => sections.id, { onDelete: "cascade" }),
   position: position(),
-  status: text("status", { enum: ["available", "sold_out", "hidden"] }).notNull().default("available"),
+  status: text("status", { enum: ITEM_STATUSES }).notNull().default("available"),
   allergens: text("allergens").array().notNull().default(sql`'{}'`), // codes from src/lib/dietary.ts
   dietary: text("dietary").array().notNull().default(sql`'{}'`),
   photoKey: text("photo_key"),
@@ -135,5 +136,5 @@ export const qrCodes = pgTable("qr_codes", {
   menuId: uuid("menu_id").references(() => menus.id, { onDelete: "set null" }),
   label: text("label"),
   color: text("color").notNull().default("#000000"),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

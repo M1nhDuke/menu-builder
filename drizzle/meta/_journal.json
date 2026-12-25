@@ -57,6 +57,13 @@
       "when": 1798160484189,
       "tag": "0007_branding",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798160859316,
+      "tag": "0008_qr_timestamptz",
+      "breakpoints": true
     }
   ]
 }

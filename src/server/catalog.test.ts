@@ -203,6 +203,27 @@ describe("menu catalog", () => {
     await expect(updateItem(owner.ctx, itemId, { name: "x", prices: [{ price: "1" }], ...details } as never)).rejects.toThrow(z.ZodError);
   });
 
+  test("an edit that leaves out status and tags keeps them", async ({ ctx }) => {
+    const { owner, itemId } = await restaurantWithItem(ctx);
+    await updateItem(owner.ctx, itemId, { name: "Steak", status: "sold_out", allergens: ["milk"], prices: [{ price: "19" }] });
+    await updateItem(owner.ctx, itemId, { name: "Steak frites", prices: [{ price: "20" }] });
+
+    expect((await getPublicMenu(ctx, "le-bistro"))!.menus[0].sections[0].items[0]).toMatchObject({
+      name: "Steak frites",
+      soldOut: true,
+      allergens: ["milk"],
+      prices: [{ amount: 2000 }],
+    });
+  });
+
+  test("sections with nothing guests can order are left out", async ({ ctx }) => {
+    const { owner, menuId, itemId } = await restaurantWithItem(ctx);
+    await createSection(owner.ctx, { menuId, name: "Bientôt" });
+    await updateItem(owner.ctx, itemId, { name: "Steak frites", status: "hidden", prices: [{ price: "19" }] });
+
+    expect((await getPublicMenu(ctx, "le-bistro"))!.menus[0].sections).toEqual([]);
+  });
+
   test("deleting a section or menu removes everything under it", async ({ ctx }) => {
     const { owner, restaurantId, menuId, sectionId } = await restaurantWithItem(ctx);
     const drinksId = await createMenu(owner.ctx, { restaurantId, name: "Boissons" });
@@ -231,6 +252,7 @@ describe("reordering", () => {
   test("items, sections and menus keep the order the owner drops them in", async ({ ctx }) => {
     const { owner, restaurantId, menuId, sectionId, items } = await bistroWith(ctx);
     const desserts = await createSection(owner.ctx, { menuId, name: "Desserts" });
+    await createItem(owner.ctx, { sectionId: desserts, name: "Tarte", prices: [{ price: "7" }] });
     const drinks = await createMenu(owner.ctx, { restaurantId, name: "Boissons" });
 
     await reorderItems(owner.ctx, { sectionId, ids: [items.c, items.a, items.b] });

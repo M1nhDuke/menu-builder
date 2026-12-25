@@ -128,7 +128,7 @@ describe("branding and photos", () => {
       },
     });
 
-    await updateBranding(owner.ctx, restaurantId, { accentColor: "", phone: "", email: "", address: "", website: "", hours: "" });
+    await updateBranding(owner.ctx, restaurantId, { accentColor: "", phone: "  ", email: "", address: "", website: "", hours: "" });
     expect((await getPublicMenu(ctx, "le-bistro"))!).toMatchObject({ accentColor: null, contact: { phone: null, website: null } });
   });
 

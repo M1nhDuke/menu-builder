@@ -4,11 +4,10 @@ import { useTranslations } from "next-intl";
 import Image from "next/image";
 import { useState, useTransition } from "react";
 import { FormMessage } from "@/components/auth-ui";
+import { IMAGE_MIME_TYPES, MAX_IMAGE_BYTES } from "@/lib/images";
 import type { ImageTarget } from "@/server/branding";
 import { attachImageAction, removeImageAction, requestUploadAction } from "./branding-actions";
 
-const ACCEPT = "image/jpeg,image/png,image/webp";
-const MAX_BYTES = 5 * 1024 * 1024; // checked again by the server before signing and after upload
 
 // Browser → storage directly via a presigned URL; the server only signs and verifies.
 export function ImageUpload({
@@ -33,7 +32,7 @@ export function ImageUpload({
 
   function upload(file: File) {
     setError(null);
-    if (!ACCEPT.split(",").includes(file.type) || file.size > MAX_BYTES) return setError(tErrors("INVALID_IMAGE"));
+    if (!IMAGE_MIME_TYPES.includes(file.type) || file.size > MAX_IMAGE_BYTES) return setError(tErrors("INVALID_IMAGE"));
     startTransition(async () => {
       const signed = await requestUploadAction(target, { contentType: file.type, size: file.size });
       if (!signed.ok) return setError(tErrors(signed.error));
@@ -56,7 +55,7 @@ export function ImageUpload({
             {pending ? t("uploading") : currentUrl ? t("replace") : t("upload")}
             <input
               type="file"
-              accept={ACCEPT}
+              accept={IMAGE_MIME_TYPES.join(",")}
               className="sr-only"
               disabled={pending}
               onChange={(e) => {

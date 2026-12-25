@@ -2,6 +2,7 @@ import { randomInt } from "node:crypto";
 import { and, asc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { menus, qrCodes, restaurants } from "@/db/schema";
+import { hexColor } from "@/lib/color";
 import { ownedRestaurant } from "./catalog";
 import type { Ctx } from "./context";
 import { DomainError } from "./errors";
@@ -15,11 +16,7 @@ const qrInput = z.object({
   menuId: z.uuid().optional().or(z.literal("").transform(() => undefined)),
   color: z.preprocess(
     (c) => c || undefined, // an empty form field means the default
-    z
-      .string()
-      .regex(/^#[0-9a-fA-F]{6}$/)
-      .default("#000000")
-      .transform((c) => c.toLowerCase()),
+    hexColor.default("#000000"),
   ),
 });
 

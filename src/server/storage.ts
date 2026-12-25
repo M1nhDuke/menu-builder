@@ -44,4 +44,8 @@ export async function deleteObjects(keys: (string | null | undefined)[]) {
   }
 }
 
-export const publicUrl = (key: string | null) => (key ? `${process.env.S3_PUBLIC_URL}/${key}` : null);
+export function publicUrl(key: string | null) {
+  if (!key) return null;
+  if (!process.env.S3_PUBLIC_URL) throw new Error("S3_PUBLIC_URL is not set (see .env.example)");
+  return `${process.env.S3_PUBLIC_URL}/${key}`;
+}

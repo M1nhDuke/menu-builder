@@ -6,9 +6,9 @@ import { revalidateRestaurant } from "./cache";
 import { ownedItem, ownedRestaurant } from "./catalog";
 import type { Ctx } from "./context";
 import { DomainError } from "./errors";
+import { MAX_IMAGE_BYTES } from "@/lib/images";
+import { hexColor } from "@/lib/color";
 import { deleteObjects, describeObject, presignUpload, readFirstBytes } from "./storage";
-
-export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
 // Accepted image types, their file extension and their leading signature bytes.
 const IMAGE_TYPES = {
@@ -85,18 +85,18 @@ export async function removeImage(ctx: Ctx, target: ImageTarget) {
   revalidateRestaurant(restaurantId);
 }
 
-// Each field is optional (left unchanged); an empty string clears it.
-const optionalText = (max: number) => z.string().trim().max(max).optional();
-const cleared = <T extends z.ZodType<string | undefined>>(schema: T) =>
-  z.union([z.literal("").transform(() => null), schema]).optional();
+// Each field is optional (left unchanged); a blank value clears it.
+const clearable = <T extends z.ZodType>(schema: T) =>
+  z.preprocess((v) => (typeof v === "string" ? v.trim() || null : v), schema.nullable().optional());
+const text = (max: number) => clearable(z.string().max(max));
 
 const brandingInput = z.object({
-  accentColor: cleared(z.string().regex(/^#[0-9a-fA-F]{6}$/).transform((c) => c.toLowerCase())),
-  phone: cleared(optionalText(40)),
-  email: cleared(z.email().max(200).transform((e) => e.toLowerCase())),
-  address: cleared(optionalText(200)),
-  website: cleared(z.url({ protocol: /^https?$/ }).max(300)),
-  hours: cleared(optionalText(500)),
+  accentColor: clearable(hexColor),
+  phone: text(40),
+  email: clearable(z.email().max(200).transform((e) => e.toLowerCase())),
+  address: text(200),
+  website: clearable(z.url({ protocol: /^https?$/ }).max(300)),
+  hours: text(500),
 });
 
 export async function updateBranding(ctx: Ctx, restaurantId: string, input: z.input<typeof brandingInput>) {

@@ -214,9 +214,10 @@ export async function deleteSection(ctx: Ctx, sectionId: string) {
 const itemInput = z.object({
   name: nameInput,
   description: descriptionInput,
-  status: z.enum(ITEM_STATUSES).default("available"),
-  allergens: z.array(z.enum(ALLERGENS)).default([]).transform((a) => [...new Set(a)]),
-  dietary: z.array(z.enum(DIETARY_TAGS)).default([]).transform((d) => [...new Set(d)]),
+  // Left out = unchanged on update (column defaults on create).
+  status: z.enum(ITEM_STATUSES).optional(),
+  allergens: z.array(z.enum(ALLERGENS)).optional().transform((a) => a && [...new Set(a)]),
+  dietary: z.array(z.enum(DIETARY_TAGS)).optional().transform((d) => d && [...new Set(d)]),
   prices: z
     .array(z.object({ price: z.string(), label: z.string().trim().max(50).optional().transform((l) => l || null) }))
     .min(1)
@@ -224,16 +225,26 @@ const itemInput = z.object({
 });
 type ItemInput = z.input<typeof itemInput>;
 
-// Replaces the item's prices: order is the given order, labels in the restaurant's language.
+// Sets the item's prices in the given order. Rows are updated in place by position, so
+// labels in other languages survive; only this locale's labels are written.
 async function writePrices(tx: Ctx["db"], itemId: string, locale: string, currency: string, prices: z.output<typeof itemInput>["prices"]) {
-  await tx.delete(itemPrices).where(eq(itemPrices.itemId, itemId));
+  const existing = await tx.select({ id: itemPrices.id }).from(itemPrices).where(eq(itemPrices.itemId, itemId)).orderBy(asc(itemPrices.position));
   for (const [position, { price, label }] of prices.entries()) {
-    const [row] = await tx
-      .insert(itemPrices)
-      .values({ itemId, position, amount: parseItemPrice(price, currency) })
-      .returning({ id: itemPrices.id });
-    if (label) await tx.insert(itemPriceTranslations).values({ priceId: row.id, locale, label });
+    const amount = parseItemPrice(price, currency);
+    let id = existing[position]?.id;
+    if (id) await tx.update(itemPrices).set({ position, amount }).where(eq(itemPrices.id, id));
+    else [{ id }] = await tx.insert(itemPrices).values({ itemId, position, amount }).returning({ id: itemPrices.id });
+    if (label) {
+      await tx
+        .insert(itemPriceTranslations)
+        .values({ priceId: id, locale, label })
+        .onConflictDoUpdate({ target: [itemPriceTranslations.priceId, itemPriceTranslations.locale], set: { label } });
+    } else {
+      await tx.delete(itemPriceTranslations).where(and(eq(itemPriceTranslations.priceId, id), eq(itemPriceTranslations.locale, locale)));
+    }
   }
+  const extra = existing.slice(prices.length).map((r) => r.id);
+  if (extra.length) await tx.delete(itemPrices).where(inArray(itemPrices.id, extra));
 }
 
 export async function createItem(ctx: Ctx, input: { sectionId: string } & ItemInput) {
@@ -256,7 +267,7 @@ export async function updateItem(ctx: Ctx, itemId: string, input: ItemInput) {
   const { restaurantId, locale, currency } = await ownedItem(ctx, itemId);
   const { name, description, prices, ...details } = itemInput.parse(input);
   await ctx.db.transaction(async (tx) => {
-    await tx.update(items).set(details).where(eq(items.id, itemId));
+    if (Object.values(details).some((v) => v !== undefined)) await tx.update(items).set(details).where(eq(items.id, itemId));
     await tx
       .insert(itemTranslations)
       .values({ itemId, locale, name, description })
@@ -425,7 +436,9 @@ export async function getPublicMenu(ctx: Ctx, slug: string) {
     menus: tree.map(({ id, name, sections }) => ({
       id,
       name,
-      sections: sections.map(({ name, description, items }) => ({
+      sections: sections
+        .filter((s) => s.items.some((i) => i.status !== "hidden"))
+        .map(({ name, description, items }) => ({
         name,
         description,
         items: items

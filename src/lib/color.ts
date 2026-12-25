@@ -1,3 +1,11 @@
+import { z } from "zod";
+
+// #rrggbb, stored lowercase.
+export const hexColor = z
+  .string()
+  .regex(/^#[0-9a-fA-F]{6}$/)
+  .transform((c) => c.toLowerCase());
+
 // Black or white text, whichever reads better on a #rrggbb background (WCAG relative luminance).
 export function textColorOn(hex: string) {
   const [r, g, b] = [1, 3, 5].map((i) => {
