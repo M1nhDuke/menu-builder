@@ -1,17 +1,29 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
 import { AuthCard, Field, FormMessage, SubmitButton } from "@/components/auth-ui";
-import { authErrorKey } from "@/lib/auth-error";
 import { GoogleButton } from "@/components/google-button";
 import { Link, useRouter } from "@/i18n/navigation";
 import { authClient } from "@/lib/auth-client";
+import { authErrorKey } from "@/lib/auth-error";
+import { safeNext } from "@/lib/safe-next";
 
 export default function SignUpPage() {
+  return (
+    <Suspense>
+      <SignUp />
+    </Suspense>
+  );
+}
+
+function SignUp() {
   const t = useTranslations("Auth");
   const locale = useLocale();
   const router = useRouter();
+  const next = safeNext(useSearchParams().get("next"));
+  const destination = next ?? `/${locale}/dashboard`;
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -24,7 +36,7 @@ export default function SignUpPage() {
       email: String(form.get("email")),
       password: String(form.get("password")),
       locale,
-      callbackURL: `/${locale}/dashboard`,
+      callbackURL: destination, // where the verification link lands
     });
     setPending(false);
     if (error) return setError(t(authErrorKey(error)));
@@ -45,9 +57,10 @@ export default function SignUpPage() {
         {t("or")}
         <hr className="flex-1" />
       </div>
-      <GoogleButton />
+      <GoogleButton callbackURL={destination} />
       <p className="text-sm">
-        {t("haveAccount")} <Link href="/sign-in" className="underline">{t("signInSubmit")}</Link>
+        {t("haveAccount")}{" "}
+        <Link href={next ? `/sign-in?next=${encodeURIComponent(next)}` : "/sign-in"} className="underline">{t("signInSubmit")}</Link>
       </p>
     </AuthCard>
   );

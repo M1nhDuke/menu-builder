@@ -24,6 +24,13 @@
       "body": "Cliquez sur le bouton ci-dessous pour choisir un nouveau mot de passe. Ce lien expire dans une heure.",
       "button": "Choisir un nouveau mot de passe",
       "ignore": "Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail."
+    },
+    "invitation": {
+      "subject": "{inviter} vous invite à rejoindre {organization}",
+      "heading": "Rejoignez {organization} sur Menu QR Builder",
+      "body": "{inviter} vous invite à gérer les cartes de {organization}. Cette invitation expire dans 7 jours.",
+      "button": "Accepter l'invitation",
+      "ignore": "Si vous n'attendiez pas cette invitation, ignorez cet e-mail."
     }
   },
   "Auth": {
@@ -62,6 +69,46 @@
     "welcome": "Bienvenue, {name}",
     "organization": "Organisation : {name}",
     "signOut": "Se déconnecter",
-    "empty": "Vos cartes apparaîtront ici."
+    "empty": "Vos cartes apparaîtront ici.",
+    "home": "Cartes",
+    "team": "Équipe",
+    "switchOrganization": "Organisation"
+  },
+  "Roles": {
+    "owner": "propriétaire",
+    "editor": "éditeur"
+  },
+  "Team": {
+    "title": "Équipe",
+    "members": "Membres",
+    "invitations": "Invitations en attente",
+    "inviteTitle": "Inviter quelqu'un",
+    "email": "E-mail",
+    "role": "Rôle",
+    "invite": "Envoyer l'invitation",
+    "invited": "Invitation envoyée.",
+    "remove": "Retirer",
+    "save": "Enregistrer",
+    "you": "vous",
+    "expires": "expire le {date}",
+    "none": "Aucune invitation en attente."
+  },
+  "Invite": {
+    "title": "Vous êtes invité(e)",
+    "body": "Acceptez cette invitation pour rejoindre l'organisation.",
+    "accept": "Accepter l'invitation",
+    "signInFirst": "Connectez-vous ou créez un compte avec l'adresse e-mail invitée, puis vous reviendrez ici.",
+    "signIn": "Se connecter",
+    "signUp": "Créer un compte"
+  },
+  "Errors": {
+    "FORBIDDEN": "Seuls les propriétaires peuvent faire cela.",
+    "NOT_FOUND": "Introuvable.",
+    "LAST_OWNER": "Une organisation doit avoir au moins un propriétaire.",
+    "ALREADY_MEMBER": "Cette personne est déjà membre.",
+    "INVITATION_INVALID": "Cette invitation est invalide, déjà utilisée ou expirée.",
+    "EMAIL_MISMATCH": "Cette invitation a été envoyée à une autre adresse e-mail.",
+    "SLUG_TAKEN": "Cette adresse est déjà prise.",
+    "VALIDATION": "Vérifiez le formulaire et réessayez."
   }
 }

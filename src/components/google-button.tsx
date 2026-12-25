@@ -3,7 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { authClient } from "@/lib/auth-client";
 
-export function GoogleButton() {
+export function GoogleButton({ callbackURL }: { callbackURL: string }) {
   const t = useTranslations("Auth");
   const locale = useLocale();
   return (
@@ -13,7 +13,7 @@ export function GoogleButton() {
       onClick={() =>
         authClient.signIn.social({
           provider: "google",
-          callbackURL: `/${locale}/dashboard`,
+          callbackURL,
           errorCallbackURL: `/${locale}/sign-in`,
         })
       }

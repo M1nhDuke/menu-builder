@@ -3,22 +3,23 @@ import { createTranslator, hasLocale } from "next-intl";
 import { Resend } from "resend";
 import { routing } from "@/i18n/routing";
 
-type AuthEmailKind = "verifyEmail" | "resetPassword";
+type EmailKind = "verifyEmail" | "resetPassword" | "invitation";
 
-export async function sendAuthEmail(
-  kind: AuthEmailKind,
-  { to, locale, url }: { to: string; locale: string | null | undefined; url: string },
+// One layout for every transactional email: heading, body, a button to `url`, and a footer.
+export async function sendEmail(
+  kind: EmailKind,
+  { to, locale, url, values }: { to: string; locale: string | null | undefined; url: string; values?: Record<string, string> },
 ) {
   const lang = hasLocale(routing.locales, locale) ? locale : routing.defaultLocale;
   const messages = (await import(`../../messages/${lang}.json`)).default;
   const t = createTranslator({ locale: lang, messages, namespace: `Emails.${kind}` });
-  const subject = t("subject");
+  const subject = t("subject", values);
 
   const html = await render(
     <html lang={lang}>
       <body style={{ fontFamily: "Helvetica, Arial, sans-serif", color: "#171717" }}>
-        <h1 style={{ fontSize: 20 }}>{t("heading")}</h1>
-        <p>{t("body")}</p>
+        <h1 style={{ fontSize: 20 }}>{t("heading", values)}</h1>
+        <p>{t("body", values)}</p>
         <p>
           <a
             href={url}

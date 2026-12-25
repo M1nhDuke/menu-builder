@@ -24,6 +24,13 @@
       "body": "Click the button below to choose a new password. This link expires in one hour.",
       "button": "Choose a new password",
       "ignore": "If you didn't ask for this, you can ignore this email."
+    },
+    "invitation": {
+      "subject": "{inviter} invited you to join {organization}",
+      "heading": "Join {organization} on Menu QR Builder",
+      "body": "{inviter} invited you to help manage {organization}'s menus. This invitation expires in 7 days.",
+      "button": "Accept invitation",
+      "ignore": "If you weren't expecting this, you can ignore this email."
     }
   },
   "Auth": {
@@ -62,6 +69,46 @@
     "welcome": "Welcome, {name}",
     "organization": "Organization: {name}",
     "signOut": "Sign out",
-    "empty": "Your menus will appear here."
+    "empty": "Your menus will appear here.",
+    "home": "Menus",
+    "team": "Team",
+    "switchOrganization": "Organization"
+  },
+  "Roles": {
+    "owner": "owner",
+    "editor": "editor"
+  },
+  "Team": {
+    "title": "Team",
+    "members": "Members",
+    "invitations": "Pending invitations",
+    "inviteTitle": "Invite someone",
+    "email": "Email",
+    "role": "Role",
+    "invite": "Send invitation",
+    "invited": "Invitation sent.",
+    "remove": "Remove",
+    "save": "Save",
+    "you": "you",
+    "expires": "expires {date}",
+    "none": "No pending invitations."
+  },
+  "Invite": {
+    "title": "You're invited",
+    "body": "Accept this invitation to join the organization.",
+    "accept": "Accept invitation",
+    "signInFirst": "Sign in or create an account with the invited email address, then you'll come back here.",
+    "signIn": "Sign in",
+    "signUp": "Create account"
+  },
+  "Errors": {
+    "FORBIDDEN": "Only owners can do that.",
+    "NOT_FOUND": "Not found.",
+    "LAST_OWNER": "An organization needs at least one owner.",
+    "ALREADY_MEMBER": "This person is already a member.",
+    "INVITATION_INVALID": "This invitation is invalid, already used or expired.",
+    "EMAIL_MISMATCH": "This invitation was sent to a different email address.",
+    "SLUG_TAKEN": "This address is already taken.",
+    "VALIDATION": "Please check the form and try again."
   }
 }

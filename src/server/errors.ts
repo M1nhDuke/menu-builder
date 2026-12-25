@@ -1,0 +1,15 @@
+// Expected business-rule failures. Adapters turn `code` into a translated message.
+export type DomainErrorCode =
+  | "FORBIDDEN"
+  | "NOT_FOUND"
+  | "LAST_OWNER"
+  | "ALREADY_MEMBER"
+  | "INVITATION_INVALID"
+  | "EMAIL_MISMATCH"
+  | "SLUG_TAKEN";
+
+export class DomainError extends Error {
+  constructor(public readonly code: DomainErrorCode) {
+    super(code);
+  }
+}

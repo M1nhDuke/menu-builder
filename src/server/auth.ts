@@ -5,10 +5,15 @@ import { organization } from "better-auth/plugins/organization";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { routing } from "@/i18n/routing";
-import { sendAuthEmail } from "./email";
+import { sendEmail } from "./email";
 import { ensureOrganizationFor } from "./organizations";
 
+// Team rules live in our services (src/server/team.ts). Only the plugin's read-only
+// list and membership-checked set-active endpoints stay reachable.
+const disabledOrganizationPaths = ["/organization/accept-invitation","/organization/add-team-member","/organization/cancel-invitation","/organization/check-slug","/organization/create","/organization/create-role","/organization/create-team","/organization/delete","/organization/delete-role","/organization/get-active-member","/organization/get-active-member-role","/organization/get-full-organization","/organization/get-invitation","/organization/get-organization","/organization/get-role","/organization/invite-member","/organization/leave","/organization/list-invitations","/organization/list-members","/organization/list-roles","/organization/list-team-members","/organization/list-teams","/organization/list-user-invitations","/organization/reject-invitation","/organization/remove-member","/organization/remove-team","/organization/remove-team-member","/organization/set-active-team","/organization/update","/organization/update-member-role","/organization/update-role","/organization/update-team"];
+
 export const auth = betterAuth({
+  disabledPaths: disabledOrganizationPaths,
   database: drizzleAdapter(db, { provider: "pg", schema }),
   user: {
     additionalFields: {
@@ -35,7 +40,7 @@ export const auth = betterAuth({
     requireEmailVerification: true,
     revokeSessionsOnPasswordReset: true,
     sendResetPassword: async ({ user, url }) => {
-      await sendAuthEmail("resetPassword", { to: user.email, locale: localeOf(user), url });
+      await sendEmail("resetPassword", { to: user.email, locale: localeOf(user), url });
     },
   },
   emailVerification: {
@@ -43,7 +48,7 @@ export const auth = betterAuth({
     sendOnSignIn: true,
     autoSignInAfterVerification: true,
     sendVerificationEmail: async ({ user, url }) => {
-      await sendAuthEmail("verifyEmail", { to: user.email, locale: localeOf(user), url });
+      await sendEmail("verifyEmail", { to: user.email, locale: localeOf(user), url });
     },
   },
   rateLimit: {
@@ -77,7 +82,7 @@ export const auth = betterAuth({
     },
   },
   plugins: [
-    // Orgs are created for users automatically; team invites arrive in a later ticket.
+    // Orgs are created for users automatically (see databaseHooks).
     organization({ allowUserToCreateOrganization: false }),
     nextCookies(), // must stay last
   ],
