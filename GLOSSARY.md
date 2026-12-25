@@ -127,10 +127,18 @@ The plan an organization has right now, taking a complimentary plan, a paid subs
 _Avoid_: Current plan, active plan
 
 **Trial**:
-A one-time, 30-day period of Pro an owner starts for an organization on Free, without payment details. It is used up once started, even if the organization upgrades during it.
+A one-time, 30-day period of Pro an owner starts for an organization on Free, without payment details. It is used up once started; buying a subscription during it ends it.
 
 **Trial reminder**:
 The one email sent to an organization's owners a few days before its trial ends, unless it has upgraded by then.
+
+**Subscription**:
+How an organization pays for Pro or Business, monthly or yearly. It is in good standing while paid, and while a failed payment is being retried.
+_Avoid_: Plan (the plan is what a subscription pays for), billing
+
+**Failed payment**:
+A renewal the payment provider could not charge. The organization keeps its plan while the provider retries for about two weeks; if every retry fails, the subscription ends and the organization falls to Free.
+_Avoid_: Dunning (the provider's retry process), unpaid
 
 **Complimentary plan**:
 A plan granted by a platform admin that overrides everything else while it lasts: until its end date, or indefinitely if it has none.
@@ -150,6 +158,36 @@ _Avoid_: User, license
 **Badge**:
 The "Powered by Menu QR Builder" mark shown on public menus of organizations whose plan does not remove it.
 
+**Organization deletion**:
+An owner permanently erasing an organization: its subscription ends at once without a refund, and its restaurants, menus, QR codes, team and images are gone. Its printed QR codes then say the menu is no longer available.
+_Avoid_: Account deletion, closing
+
+**User deletion**:
+A person permanently erasing their own user. Refused while they are the last owner of an organization that still has other members; an organization they are alone in is deleted with them.
+_Avoid_: Account deletion
+
+**Data export**:
+One file an owner downloads holding everything their organization has entered, plus its daily scan totals.
+_Avoid_: Backup, dump
+
 **Suspension**:
 A platform admin taking an organization's public menus offline for abuse; never a consequence of billing.
 _Avoid_: Ban, downgrade, deactivation
+
+## Platform metrics
+
+**Signup**:
+A new user. Invitees count too, since every user is a signup whoever brought them.
+_Avoid_: Registration, new organization
+
+**Active organization**:
+An organization with at least one scan in the last 30 days.
+_Avoid_: Live organization, active user
+
+**Paid conversion**:
+An organization starting its first subscription. Subscribing again after canceling is not a new conversion.
+_Avoid_: Upgrade, sale
+
+**MRR**:
+Monthly recurring revenue: what subscriptions in good standing bring in per month, before VAT, with yearly ones divided by twelve. Trials and complimentary plans add nothing.
+_Avoid_: Revenue, sales
