@@ -15,6 +15,7 @@ import {
 } from "@/db/schema";
 import { ALLERGENS, DIETARY_TAGS, ITEM_STATUSES, type Allergen, type DietaryTag } from "@/lib/dietary";
 import { isCurrency, parsePrice } from "@/lib/money";
+import { isTimeZone } from "@/lib/time-zone";
 import { requireMember, requireOwner } from "./access";
 import { revalidateRestaurant } from "./cache";
 import { deleteObjects, publicUrl } from "./storage";
@@ -95,6 +96,7 @@ const restaurantInput = z.object({
     .regex(/^[a-z0-9](?:[a-z0-9-]{1,58}[a-z0-9])$/, "3-60 lowercase letters, digits or dashes"),
   currency: z.string().toUpperCase().refine(isCurrency, "ISO 4217 currency code"),
   defaultLocale: z.string().min(2),
+  timeZone: z.string().max(64).refine(isTimeZone, "IANA time zone").optional(), // left out = unchanged (Europe/Paris on create)
 });
 
 async function parseRestaurant(ctx: Ctx, input: z.input<typeof restaurantInput>) {

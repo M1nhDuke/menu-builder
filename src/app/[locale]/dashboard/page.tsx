@@ -51,7 +51,8 @@ async function Dashboard() {
       {active.role === "owner" && (
       <section className="flex flex-col gap-3">
         <h2 className="font-semibold">{tc("newRestaurant")}</h2>
-        <RestaurantForm action={createRestaurantAction.bind(null, locale)} locales={locales} submit={tc("create")} defaults={{ currency: "EUR", defaultLocale: locale }} />
+        <RestaurantForm
+            timeZones={Intl.supportedValuesOf("timeZone")} action={createRestaurantAction.bind(null, locale)} locales={locales} submit={tc("create")} defaults={{ currency: "EUR", defaultLocale: locale }} />
       </section>
       )}
     </>

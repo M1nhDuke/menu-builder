@@ -153,7 +153,10 @@
     "languages": "Langues",
     "languagesHint": "Les clients peuvent passer d’une langue à l’autre. La langue par défaut est toujours active.",
     "toTranslate": "{language} : {count, plural, one {# à traduire} other {# à traduire}}",
-    "translated": "{language} : traduit"
+    "translated": "{language} : traduit",
+    "timeZone": "Fuseau horaire",
+    "timeZoneHint": "Les scans sont comptés par jour dans ce fuseau horaire.",
+    "analytics": "Statistiques"
   },
   "Allergens": {
     "gluten": "Gluten",
@@ -235,5 +238,18 @@
     "intro": "Le texte en {language} est affiché au-dessus de chaque champ. Laissez un champ vide et les clients verront l’original.",
     "save": "Enregistrer les traductions",
     "saved": "Traductions enregistrées."
+  },
+  "Analytics": {
+    "title": "Statistiques · {name}",
+    "back": "Retour à la carte",
+    "intro": "Scans de vos codes QR : chaque client compte une fois par code et par jour. Sans cookies ni données personnelles.",
+    "range": "{days, plural, one {Aujourd’hui} other {# derniers jours}}",
+    "total": "{count, plural, one {# scan} other {# scans}}",
+    "perDay": "Scans par jour",
+    "perTable": "Par table",
+    "perLanguage": "Par langue",
+    "noTable": "Sans table",
+    "empty": "Aucun scan sur cette période. Imprimez vos codes QR et posez-les sur les tables.",
+    "scans": "Scans"
   }
 }

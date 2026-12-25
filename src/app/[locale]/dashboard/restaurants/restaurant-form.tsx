@@ -1,23 +1,32 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { useEffect, useRef } from "react";
 import { ActionForm, Input, inputClass } from "@/components/action-form";
 import type { ActionResult } from "@/server/action-result";
 
 export function RestaurantForm({
   action,
   locales,
+  timeZones,
   submit,
   saved,
   defaults,
 }: {
   action: (prev: ActionResult | null, form: FormData) => Promise<ActionResult>;
   locales: { code: string; name: string }[];
+  timeZones: string[];
   submit: string;
   saved?: string;
-  defaults: { name?: string; slug?: string; currency: string; defaultLocale: string };
+  defaults: { name?: string; slug?: string; currency: string; defaultLocale: string; timeZone?: string };
 }) {
   const t = useTranslations("Catalog");
+  const zone = useRef<HTMLSelectElement>(null);
+  // A new restaurant starts in the owner's own time zone (only the browser knows it).
+  useEffect(() => {
+    const browser = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (!defaults.timeZone && zone.current && timeZones.includes(browser)) zone.current.value = browser;
+  }, [defaults.timeZone, timeZones]);
   return (
     <ActionForm action={action} submit={submit} saved={saved} className="flex flex-col gap-3">
       <Input label={t("name")} name="name" required defaultValue={defaults.name} />
@@ -34,6 +43,15 @@ export function RestaurantForm({
           </select>
         </label>
       </div>
+      <label className="flex flex-col gap-1 text-sm">
+        {t("timeZone")}
+        <select ref={zone} name="timeZone" defaultValue={defaults.timeZone ?? "Europe/Paris"} className={inputClass}>
+          {timeZones.map((z) => (
+            <option key={z} value={z}>{z.replaceAll("_", " ")}</option>
+          ))}
+        </select>
+        <span className="text-xs text-zinc-500">{t("timeZoneHint")}</span>
+      </label>
     </ActionForm>
   );
 }

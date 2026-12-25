@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { ITEM_STATUSES } from "../lib/dietary";
-import { integer, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { date, integer, pgTable, primaryKey, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { organization } from "./auth-schema";
 
 // Languages menu content can be written in. Adding one is a data change, not a migration.
@@ -30,6 +30,7 @@ export const restaurants = pgTable("restaurants", {
   defaultLocale: text("default_locale").notNull().references(() => locales.code),
   // Languages guests can pick; always contains defaultLocale. Codes from the locales table.
   enabledLocales: text("enabled_locales").array().notNull().default(sql`'{}'`),
+  timeZone: text("time_zone").notNull().default("Europe/Paris"), // IANA zone; scans count in restaurant days
   // Branding: image columns hold storage object keys, not URLs (the public origin can change).
   logoKey: text("logo_key"),
   coverKey: text("cover_key"),
@@ -140,3 +141,45 @@ export const qrCodes = pgTable("qr_codes", {
   color: text("color").notNull().default("#000000"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+// --- Scan analytics (see docs/adr/0001-anonymous-scan-counting.md)
+
+// One random salt per restaurant day, deleted soon after: past visitor hashes become unlinkable.
+export const scanSalts = pgTable("scan_salts", {
+  day: date("day").primaryKey(),
+  salt: text("salt").notNull(),
+});
+
+// Raw scans, kept only until rolled up (about two days). No IP address is ever stored.
+export const scanEvents = pgTable(
+  "scan_events",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    restaurantId: uuid("restaurant_id")
+      .notNull()
+      .references(() => restaurants.id, { onDelete: "cascade" }),
+    qrCodeId: text("qr_code_id").notNull(), // no FK: history outlives a deleted QR code
+    menuId: uuid("menu_id"),
+    tableLabel: text("table_label"),
+    locale: text("locale").notNull(),
+    day: date("day").notNull(),
+    visitorHash: text("visitor_hash").notNull(),
+  },
+  (t) => [uniqueIndex("scan_events_once_per_day").on(t.qrCodeId, t.day, t.visitorHash)],
+);
+
+// Daily totals that feed the charts; kept for 12 months.
+export const scanDaily = pgTable(
+  "scan_daily",
+  {
+    restaurantId: uuid("restaurant_id")
+      .notNull()
+      .references(() => restaurants.id, { onDelete: "cascade" }),
+    day: date("day").notNull(),
+    tableLabel: text("table_label"),
+    locale: text("locale").notNull(),
+    menuId: uuid("menu_id"),
+    scans: integer("scans").notNull(),
+  },
+  (t) => [unique("scan_daily_bucket").on(t.restaurantId, t.day, t.tableLabel, t.locale, t.menuId).nullsNotDistinct()],
+);

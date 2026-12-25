@@ -46,6 +46,7 @@ async function RestaurantEditor({ params }: { params: Promise<{ id: string }> })
         <h1 className="text-2xl font-semibold">{restaurant.name}</h1>
         <div className="flex gap-4 text-sm">
           <Link href={`/dashboard/restaurants/${rid}/qr`} className="underline">{t("qrCodes")}</Link>
+          <Link href={`/dashboard/restaurants/${rid}/analytics`} className="underline">{t("analytics")}</Link>
           <a href={`/m/${restaurant.slug}`} target="_blank" className="underline">{t("viewPublic")} ↗</a>
         </div>
       </div>
@@ -55,6 +56,7 @@ async function RestaurantEditor({ params }: { params: Promise<{ id: string }> })
         <summary className="cursor-pointer font-semibold">{t("settings")}</summary>
         <div className="mt-4">
           <RestaurantForm
+            timeZones={Intl.supportedValuesOf("timeZone")}
             action={actions.updateRestaurantAction.bind(null, locale, rid)}
             locales={locales}
             submit={t("save")}

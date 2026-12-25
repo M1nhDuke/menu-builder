@@ -17,6 +17,7 @@ function restaurantFields(form: FormData) {
     slug: text(form, "slug"),
     currency: text(form, "currency"),
     defaultLocale: text(form, "defaultLocale"),
+    timeZone: text(form, "timeZone") || undefined,
   };
 }
 

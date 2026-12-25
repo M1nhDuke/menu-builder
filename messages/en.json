@@ -153,7 +153,10 @@
     "languages": "Languages",
     "languagesHint": "Guests can switch between these languages. The default language is always on.",
     "toTranslate": "{language}: {count, plural, one {# to translate} other {# to translate}}",
-    "translated": "{language}: translated"
+    "translated": "{language}: translated",
+    "timeZone": "Time zone",
+    "timeZoneHint": "Scans are counted per day in this time zone.",
+    "analytics": "Analytics"
   },
   "Allergens": {
     "gluten": "Gluten",
@@ -235,5 +238,18 @@
     "intro": "The {language} text is shown above each field. Leave a field empty and guests see the original instead.",
     "save": "Save translations",
     "saved": "Translations saved."
+  },
+  "Analytics": {
+    "title": "Analytics · {name}",
+    "back": "Back to the menu",
+    "intro": "Scans of your QR codes: each guest counts once per code and day. No cookies, no personal data.",
+    "range": "{days, plural, one {Today} other {Last # days}}",
+    "total": "{count, plural, one {# scan} other {# scans}}",
+    "perDay": "Scans per day",
+    "perTable": "By table",
+    "perLanguage": "By language",
+    "noTable": "No table",
+    "empty": "No scans in this period yet. Print your QR codes and put them on the tables.",
+    "scans": "Scans"
   }
 }

@@ -71,6 +71,13 @@
       "when": 1798161449445,
       "tag": "0009_enabled_locales",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798163061546,
+      "tag": "0010_scan_analytics",
+      "breakpoints": true
     }
   ]
 }
