@@ -1,6 +1,6 @@
 # menu-builder
 
-Restaurant menu QR builder. Product spec: [`docs/SPEC.md`](docs/SPEC.md) · tickets: [#1](https://github.com/M1nhDuke/menu-builder/issues/1).
+Restaurant menu QR builder. Spec and tickets for the v1 build: [#1](https://github.com/M1nhDuke/menu-builder/issues/1). Terms: [`GLOSSARY.md`](GLOSSARY.md). Decisions: [`docs/adr/`](docs/adr/). How the coding agent is steered: [`docs/agent-control.md`](docs/agent-control.md).
 
 ## Local setup
 
@@ -28,8 +28,7 @@ pnpm test                   # Vitest against the real test db; migrates it autom
 ## Conventions
 
 - Pages and actions get a `Ctx` from `requireSession()` (`src/server/session.ts`), which redirects visitors without a verified session; under `cacheComponents`, call it inside a `<Suspense>` boundary.
-- Business logic lives in domain services under `src/server/`: plain functions taking a `Ctx` (db + actor) and validating their own input with Zod. Server actions and route handlers stay thin.
-- Service tests use the `ctx` fixture from `test/fixtures.ts`: each test runs in a transaction that is rolled back.
-- Schema changes: edit `src/db/schema.ts`, then `pnpm db:generate`. Data/seed migrations: `pnpm db:generate --custom --name <name>`, then write the SQL.
+- Business logic lives in domain services under `src/server/`; pages, server actions and route handlers stay thin. The pattern and its checklist are in [`.claude/skills/domain-service/SKILL.md`](.claude/skills/domain-service/SKILL.md).
+- Schema changes: edit `src/db/schema.ts`, then `pnpm db:generate`. Data/seed migrations: `pnpm db:generate --custom --name <name>`, then write the SQL. Migrations are append-only: a Claude Code hook blocks the agent from editing existing ones.
 - Images go straight from the browser to S3-compatible storage through presigned URLs. Locally that is SeaweedFS (MinIO no longer publishes container images); in production, Cloudflare R2: set the `S3_*` variables, make the bucket public (r2.dev or a custom domain, which is `S3_PUBLIC_URL`) and add a CORS rule allowing `PUT` from the app's origin. Tests use their own bucket, created automatically.
 - The test database is created by `docker/postgres-init.sql` on the volume's first start only. If `pnpm test` says it does not exist, recreate the volume: `docker compose down -v && docker compose up -d`.
