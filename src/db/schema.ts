@@ -28,6 +28,8 @@ export const restaurants = pgTable("restaurants", {
   name: text("name").notNull(),
   currency: text("currency").notNull(), // ISO 4217
   defaultLocale: text("default_locale").notNull().references(() => locales.code),
+  // Languages guests can pick; always contains defaultLocale. Codes from the locales table.
+  enabledLocales: text("enabled_locales").array().notNull().default(sql`'{}'`),
   // Branding: image columns hold storage object keys, not URLs (the public origin can change).
   logoKey: text("logo_key"),
   coverKey: text("cover_key"),

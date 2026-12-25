@@ -149,7 +149,11 @@
     "dietary": "Régime",
     "soldOut": "Épuisé",
     "dragHandle": "Glisser pour réordonner",
-    "qrCodes": "Codes QR"
+    "qrCodes": "Codes QR",
+    "languages": "Langues",
+    "languagesHint": "Les clients peuvent passer d’une langue à l’autre. La langue par défaut est toujours active.",
+    "toTranslate": "{language} : {count, plural, one {# à traduire} other {# à traduire}}",
+    "translated": "{language} : traduit"
   },
   "Allergens": {
     "gluten": "Gluten",
@@ -223,5 +227,12 @@
     "contact": "Contact & horaires",
     "call": "Appeler",
     "website": "Site web"
+  },
+  "Translations": {
+    "title": "Traduction · {language}",
+    "back": "Retour à la carte",
+    "intro": "Le texte en {language} est affiché au-dessus de chaque champ. Laissez un champ vide et les clients verront l’original.",
+    "save": "Enregistrer les traductions",
+    "saved": "Traductions enregistrées."
   }
 }

@@ -15,6 +15,7 @@ import { BrandingForm } from "./branding-form";
 import { updateBrandingAction } from "./branding-actions";
 import { ImageUpload } from "./image-upload";
 import { ItemForm } from "./item-form";
+import { setLocalesAction } from "./translations/actions";
 
 export default function RestaurantPage({ params }: PageProps<"/[locale]/dashboard/restaurants/[id]">) {
   return (
@@ -60,6 +61,24 @@ async function RestaurantEditor({ params }: { params: Promise<{ id: string }> })
             saved={t("saved")}
             defaults={restaurant}
           />
+          <ActionForm action={setLocalesAction.bind(null, locale, rid)} submit={t("save")} saved={t("saved")} className="mt-6 flex flex-col gap-2">
+            <p className="font-medium">{t("languages")}</p>
+            <p className="text-sm text-zinc-500">{t("languagesHint")}</p>
+            <div className="flex flex-wrap gap-4">
+              {locales.map((l) => (
+                <label key={l.code} className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    name="locales"
+                    value={l.code}
+                    defaultChecked={restaurant.enabledLocales.includes(l.code)}
+                    disabled={l.code === restaurant.defaultLocale}
+                  />
+                  {l.name}
+                </label>
+              ))}
+            </div>
+          </ActionForm>
         </div>
       </details>
       )}
@@ -102,7 +121,18 @@ async function RestaurantEditor({ params }: { params: Promise<{ id: string }> })
             content: (
               <div className="flex flex-col gap-4 rounded-md border border-zinc-200 p-4 dark:border-zinc-800">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-lg font-semibold">{menu.name}</h3>
+                  <div className="flex flex-wrap items-baseline gap-3">
+                    <h3 className="text-lg font-semibold">{menu.name}</h3>
+                    {Object.entries(menu.missing).map(([code, count]) => (
+                      <Link
+                        key={code}
+                        href={`/dashboard/restaurants/${rid}/translations/${code}`}
+                        className={`rounded-full px-2 py-0.5 text-xs ${count ? "bg-amber-100 text-amber-900" : "bg-green-100 text-green-900"}`}
+                      >
+                        {count ? t("toTranslate", { language: code.toUpperCase(), count }) : t("translated", { language: code.toUpperCase() })}
+                      </Link>
+                    ))}
+                  </div>
                   <ActionForm action={actions.deleteMenuAction.bind(null, locale, rid, menu.id)} submit={t("delete")} variant="danger" />
                 </div>
 

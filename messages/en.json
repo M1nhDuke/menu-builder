@@ -149,7 +149,11 @@
     "dietary": "Dietary",
     "soldOut": "Sold out",
     "dragHandle": "Drag to reorder",
-    "qrCodes": "QR codes"
+    "qrCodes": "QR codes",
+    "languages": "Languages",
+    "languagesHint": "Guests can switch between these languages. The default language is always on.",
+    "toTranslate": "{language}: {count, plural, one {# to translate} other {# to translate}}",
+    "translated": "{language}: translated"
   },
   "Allergens": {
     "gluten": "Gluten",
@@ -223,5 +227,12 @@
     "contact": "Contact & hours",
     "call": "Call",
     "website": "Website"
+  },
+  "Translations": {
+    "title": "Translation · {language}",
+    "back": "Back to the menu",
+    "intro": "The {language} text is shown above each field. Leave a field empty and guests see the original instead.",
+    "save": "Save translations",
+    "saved": "Translations saved."
   }
 }

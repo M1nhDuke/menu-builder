@@ -1,5 +1,5 @@
 import { and, asc, eq, inArray, isNotNull, max, sql, type SQL } from "drizzle-orm";
-import type { AnyPgColumn, PgTable } from "drizzle-orm/pg-core";
+import { alias, type AnyPgColumn, type PgTable } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import {
   itemPrices,
@@ -43,7 +43,7 @@ export async function ownedRestaurant(ctx: Ctx, restaurantId: string) {
   );
 }
 
-async function ownedMenu(ctx: Ctx, menuId: string) {
+export async function ownedMenu(ctx: Ctx, menuId: string) {
   const { orgId } = await requireMember(ctx);
   return firstOrNotFound(
     ctx.db
@@ -119,7 +119,12 @@ export async function createRestaurant(ctx: Ctx, input: z.input<typeof restauran
   const { orgId } = await requireOwner(ctx);
   const data = await parseRestaurant(ctx, input);
   const [row] = await withSlugCheck(() =>
-    ctx.db.transaction((tx) => tx.insert(restaurants).values({ ...data, organizationId: orgId }).returning({ id: restaurants.id })),
+    ctx.db.transaction((tx) =>
+      tx
+        .insert(restaurants)
+        .values({ ...data, enabledLocales: [data.defaultLocale], organizationId: orgId })
+        .returning({ id: restaurants.id }),
+    ),
   );
   revalidateRestaurant(row.id, data.slug);
   return row.id;
@@ -129,7 +134,15 @@ export async function updateRestaurant(ctx: Ctx, restaurantId: string, input: z.
   await requireOwner(ctx);
   const { restaurantId: id } = await ownedRestaurant(ctx, restaurantId);
   const data = await parseRestaurant(ctx, input);
-  await withSlugCheck(() => ctx.db.transaction((tx) => tx.update(restaurants).set(data).where(eq(restaurants.id, id))));
+  await withSlugCheck(() =>
+    ctx.db.transaction((tx) =>
+      tx
+        .update(restaurants)
+        // A new default language joins the enabled ones, first.
+        .set({ ...data, enabledLocales: sql`array_prepend(${data.defaultLocale}::text, array_remove(${restaurants.enabledLocales}, ${data.defaultLocale}::text))` })
+        .where(eq(restaurants.id, id)),
+    ),
+  );
   revalidateRestaurant(id, data.slug);
 }
 
@@ -328,21 +341,34 @@ export async function reorderItems(ctx: Ctx, input: { sectionId: string; ids: st
 
 // --- Reading the tree (editor and public page share one shape)
 
-async function loadTree(db: Ctx["db"], restaurant: { id: string; defaultLocale: string }) {
-  const locale = restaurant.defaultLocale;
+// Loads one language next to the default. Fallback is per entity: an untranslated item shows
+// its default-language name and description together, never a mix of languages.
+async function loadTree(db: Ctx["db"], restaurant: { id: string; defaultLocale: string }, locale = restaurant.defaultLocale) {
+  const def = restaurant.defaultLocale;
+  const [mt, st, it, pt] = [alias(menuTranslations, "mt"), alias(sectionTranslations, "st"), alias(itemTranslations, "it"), alias(itemPriceTranslations, "pt")];
+
   const menuRows = await db
-    .select({ id: menus.id, name: menuTranslations.name })
+    .select({ id: menus.id, name: menuTranslations.name, tName: mt.name })
     .from(menus)
-    .leftJoin(menuTranslations, and(eq(menuTranslations.menuId, menus.id), eq(menuTranslations.locale, locale)))
+    .leftJoin(menuTranslations, and(eq(menuTranslations.menuId, menus.id), eq(menuTranslations.locale, def)))
+    .leftJoin(mt, and(eq(mt.menuId, menus.id), eq(mt.locale, locale)))
     .where(eq(menus.restaurantId, restaurant.id))
     .orderBy(asc(menus.position));
   const menuIds = menuRows.map((m) => m.id);
 
   const sectionRows = menuIds.length
     ? await db
-        .select({ id: sections.id, menuId: sections.menuId, name: sectionTranslations.name, description: sectionTranslations.description })
+        .select({
+          id: sections.id,
+          menuId: sections.menuId,
+          name: sectionTranslations.name,
+          description: sectionTranslations.description,
+          tName: st.name,
+          tDescription: st.description,
+        })
         .from(sections)
-        .leftJoin(sectionTranslations, and(eq(sectionTranslations.sectionId, sections.id), eq(sectionTranslations.locale, locale)))
+        .leftJoin(sectionTranslations, and(eq(sectionTranslations.sectionId, sections.id), eq(sectionTranslations.locale, def)))
+        .leftJoin(st, and(eq(st.sectionId, sections.id), eq(st.locale, locale)))
         .where(inArray(sections.menuId, menuIds))
         .orderBy(asc(sections.position))
     : [];
@@ -359,9 +385,12 @@ async function loadTree(db: Ctx["db"], restaurant: { id: string; defaultLocale: 
           dietary: items.dietary,
           name: itemTranslations.name,
           description: itemTranslations.description,
+          tName: it.name,
+          tDescription: it.description,
         })
         .from(items)
-        .leftJoin(itemTranslations, and(eq(itemTranslations.itemId, items.id), eq(itemTranslations.locale, locale)))
+        .leftJoin(itemTranslations, and(eq(itemTranslations.itemId, items.id), eq(itemTranslations.locale, def)))
+        .leftJoin(it, and(eq(it.itemId, items.id), eq(it.locale, locale)))
         .where(inArray(items.sectionId, sectionIds))
         .orderBy(asc(items.position))
     : [];
@@ -369,36 +398,58 @@ async function loadTree(db: Ctx["db"], restaurant: { id: string; defaultLocale: 
 
   const priceRows = itemIds.length
     ? await db
-        .select({ itemId: itemPrices.itemId, amount: itemPrices.amount, label: sql<string | null>`${itemPriceTranslations.label}` })
+        .select({ id: itemPrices.id, itemId: itemPrices.itemId, amount: itemPrices.amount, label: itemPriceTranslations.label, tLabel: pt.label })
         .from(itemPrices)
-        .leftJoin(itemPriceTranslations, and(eq(itemPriceTranslations.priceId, itemPrices.id), eq(itemPriceTranslations.locale, locale)))
+        .leftJoin(itemPriceTranslations, and(eq(itemPriceTranslations.priceId, itemPrices.id), eq(itemPriceTranslations.locale, def)))
+        .leftJoin(pt, and(eq(pt.priceId, itemPrices.id), eq(pt.locale, locale)))
         .where(inArray(itemPrices.itemId, itemIds))
         .orderBy(asc(itemPrices.position))
     : [];
 
   return menuRows.map((m) => ({
     id: m.id,
-    name: m.name ?? "",
+    ...texts({ name: m.name }, m.tName ? { name: m.tName } : null),
     sections: sectionRows
       .filter((s) => s.menuId === m.id)
       .map((s) => ({
         id: s.id,
-        name: s.name ?? "",
-        description: s.description ?? null,
+        ...texts({ name: s.name, description: s.description }, s.tName ? { name: s.tName, description: s.tDescription } : null),
         items: itemRows
           .filter((i) => i.sectionId === s.id)
           .map((i) => ({
             id: i.id,
-            name: i.name ?? "",
-            description: i.description ?? null,
+            ...texts({ name: i.name, description: i.description }, i.tName ? { name: i.tName, description: i.tDescription } : null),
             status: i.status,
             photoUrl: publicUrl(i.photoKey),
             allergens: i.allergens as Allergen[],
             dietary: i.dietary as DietaryTag[],
-            prices: priceRows.filter((p) => p.itemId === i.id).map(({ amount, label }) => ({ amount, label })),
+            prices: priceRows
+              .filter((p) => p.itemId === i.id)
+              .map((p) => ({ id: p.id, amount: p.amount, label: p.tLabel ?? p.label, originalLabel: p.label, translatedLabel: p.tLabel })),
           })),
       })),
   }));
+}
+
+type Texts = { name: string | null; description?: string | null };
+
+// Resolved text for display, plus both sides for the translation editor and missing counts.
+function texts(original: Texts, translation: Texts | null) {
+  const shown = translation ?? original;
+  return { name: shown.name ?? "", description: shown.description ?? null, original, translation };
+}
+
+// Strings a translator still has to fill in for one menu (names always, descriptions and
+// price labels only where the default language has one).
+function countMissing(menu: Awaited<ReturnType<typeof loadTree>>[number]) {
+  const count = (e: { original: Texts; translation: Texts | null }) =>
+    (e.translation?.name ? 0 : 1) + (e.original.description && !e.translation?.description ? 1 : 0);
+  let missing = count(menu);
+  for (const s of menu.sections) {
+    missing += count(s);
+    for (const i of s.items) missing += count(i) + i.prices.filter((p) => p.originalLabel && !p.translatedLabel).length;
+  }
+  return missing;
 }
 
 export async function getRestaurantForEditor(ctx: Ctx, restaurantId: string) {
@@ -408,20 +459,39 @@ export async function getRestaurantForEditor(ctx: Ctx, restaurantId: string) {
     ...restaurant,
     logoUrl: publicUrl(restaurant.logoKey),
     coverUrl: publicUrl(restaurant.coverKey),
-    menus: await loadTree(ctx.db, restaurant),
+    menus: await withMissingCounts(ctx.db, restaurant),
   };
 }
 
+// One extra language next to the default, for the translation editor.
+export async function getTranslationTree(ctx: Ctx, restaurantId: string, locale: string) {
+  const { restaurantId: id } = await ownedRestaurant(ctx, restaurantId);
+  const [restaurant] = await ctx.db.select().from(restaurants).where(eq(restaurants.id, id));
+  if (locale === restaurant.defaultLocale || !restaurant.enabledLocales.includes(locale)) throw new DomainError("INVALID_LOCALE");
+  return { restaurant: { id, name: restaurant.name, defaultLocale: restaurant.defaultLocale }, menus: await loadTree(ctx.db, restaurant, locale) };
+}
+
+// The editor's tree, each menu with its missing-translation count per extra language.
+async function withMissingCounts(db: Ctx["db"], restaurant: { id: string; defaultLocale: string; enabledLocales: string[] }) {
+  const extra = restaurant.enabledLocales.filter((l) => l !== restaurant.defaultLocale);
+  const [tree, ...translated] = await Promise.all([loadTree(db, restaurant), ...extra.map((l) => loadTree(db, restaurant, l))]);
+  return tree.map((menu, i) => ({ ...menu, missing: Object.fromEntries(extra.map((l, j) => [l, countMissing(translated[j][i])])) }));
+}
+
 // Public, unauthenticated read. Ids are stripped: guests only need what's shown.
-export async function getPublicMenu(ctx: Ctx, slug: string) {
+// `lang` must be one of the restaurant's enabled languages; anything else gets the default.
+export async function getPublicMenu(ctx: Ctx, slug: string, lang?: string) {
   const [restaurant] = await ctx.db.select().from(restaurants).where(eq(restaurants.slug, slug.toLowerCase()));
   if (!restaurant) return null;
-  const tree = await loadTree(ctx.db, restaurant);
+  const locale = lang && restaurant.enabledLocales.includes(lang) ? lang : restaurant.defaultLocale;
+  const names = await ctx.db.select({ code: locales.code, name: locales.name }).from(locales).where(inArray(locales.code, restaurant.enabledLocales));
+  const tree = await loadTree(ctx.db, restaurant, locale);
   return {
     id: restaurant.id,
     name: restaurant.name,
     currency: restaurant.currency,
-    locale: restaurant.defaultLocale,
+    locale,
+    locales: restaurant.enabledLocales.flatMap((code) => names.filter((n) => n.code === code)),
     logoUrl: publicUrl(restaurant.logoKey),
     coverUrl: publicUrl(restaurant.coverKey),
     accentColor: restaurant.accentColor,
@@ -450,7 +520,7 @@ export async function getPublicMenu(ctx: Ctx, slug: string) {
             soldOut: status === "sold_out",
             allergens,
             dietary,
-            prices,
+            prices: prices.map(({ amount, label }) => ({ amount, label })),
           })),
       })),
     })),
