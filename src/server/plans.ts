@@ -125,7 +125,7 @@ export async function refreshOrganizationMenus(db: Ctx["db"], orgIds: string[]) 
 
 const grantInput = z.object({ orgId: z.string().min(1), plan: z.enum(["pro", "business"]).nullable(), until: z.date().nullable() });
 
-// System operation (no actor), called by the admin area. `plan` null ends the grant; `until` null: no end date.
+// No access check of its own: the admin area (src/server/admin.ts) guards it. `plan` null ends the grant; `until` null: no end date.
 export async function grantComplimentaryPlan(ctx: Ctx, orgId: string, plan: "pro" | "business" | null, until: Date | null) {
   if (!plan) until = null;
   ({ orgId, plan, until } = grantInput.parse({ orgId, plan, until }));

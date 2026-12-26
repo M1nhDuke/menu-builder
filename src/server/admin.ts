@@ -129,6 +129,7 @@ export async function setComplimentaryPlan(ctx: Ctx, input: z.input<typeof compl
     const detail = plan === "none" ? "none" : `${plan}${until ? ` until ${until.toISOString().slice(0, 10)}` : ""}`;
     await record(tx, { organizationId, adminId: admin.userId, kind: "complimentary", detail, note });
   });
+  await refreshOrganizationMenus(ctx.db, [organizationId]); // again after commit: grantComplimentaryPlan's own refresh ran inside the transaction
 }
 
 const trialInput = z.object({ organizationId: orgIdInput, until: day, note });
@@ -146,8 +147,8 @@ export async function extendTrial(ctx: Ctx, input: z.input<typeof trialInput>) {
       .returning({ id: subscriptions.organizationId });
     if (!updated) throw new DomainError("NO_TRIAL");
     await record(tx, { organizationId, adminId: admin.userId, kind: "trial", detail: `until ${until.toISOString().slice(0, 10)}`, note });
-    await refreshOrganizationMenus(tx, [organizationId]);
   });
+  await refreshOrganizationMenus(ctx.db, [organizationId]); // after commit, or a guest could re-cache the old menu
 }
 
 const suspendInput = z.object({ organizationId: orgIdInput, suspended: z.boolean(), note });
@@ -160,8 +161,8 @@ export async function setSuspended(ctx: Ctx, input: z.input<typeof suspendInput>
     await existingOrganization(tx, organizationId);
     await tx.update(organization).set({ suspendedAt: suspended ? new Date() : null }).where(eq(organization.id, organizationId));
     await record(tx, { organizationId, adminId: admin.userId, kind: suspended ? "suspend" : "unsuspend", note });
-    await refreshOrganizationMenus(tx, [organizationId]);
   });
+  await refreshOrganizationMenus(ctx.db, [organizationId]); // after commit, or a guest could re-cache the old menu
 }
 
 // The app's clock, not the transaction's: several actions in one transaction still sort in order.

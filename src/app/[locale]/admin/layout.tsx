@@ -1,7 +1,20 @@
 import { getTranslations } from "next-intl/server";
+import { Suspense, type ReactNode } from "react";
 import { Link } from "@/i18n/navigation";
+import { requirePlatformAdmin } from "@/server/admin";
+import { asPlatformAdmin } from "@/server/session";
 
-export default async function AdminLayout({ children }: LayoutProps<"/[locale]/admin">) {
+export default function AdminLayout({ children }: LayoutProps<"/[locale]/admin">) {
+  return (
+    <Suspense>
+      <AdminShell>{children}</AdminShell>
+    </Suspense>
+  );
+}
+
+// Guarded here too, so a non-admin's 404 doesn't come inside the admin header.
+async function AdminShell({ children }: { children: ReactNode }) {
+  await asPlatformAdmin(requirePlatformAdmin);
   const t = await getTranslations("Admin");
   return (
     <div className="flex flex-1 flex-col">
