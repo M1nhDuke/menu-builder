@@ -19,6 +19,8 @@ export const auth = betterAuth({
     additionalFields: {
       // UI language chosen at signup; used for transactional emails.
       locale: { type: "string", required: false, defaultValue: routing.defaultLocale, input: true },
+      // Set only by `pnpm admin:promote` (docs/adr/0007); never from a request.
+      platformAdmin: { type: "boolean", required: false, defaultValue: false, input: false },
     },
   },
   socialProviders: {

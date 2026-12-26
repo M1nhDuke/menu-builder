@@ -1,4 +1,4 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
 import {
   itemPrices,
@@ -7,6 +7,7 @@ import {
   itemTranslations,
   locales,
   menuTranslations,
+  organization,
   restaurants,
   sections,
   sectionTranslations,
@@ -36,7 +37,8 @@ export async function getMenuLocales(ctx: Ctx, slug: string) {
   const [row] = await ctx.db
     .select({ id: restaurants.id, orgId: restaurants.organizationId, defaultLocale: restaurants.defaultLocale, enabledLocales: restaurants.enabledLocales })
     .from(restaurants)
-    .where(eq(restaurants.slug, slug.toLowerCase()));
+    .innerJoin(organization, eq(organization.id, restaurants.organizationId))
+    .where(and(eq(restaurants.slug, slug.toLowerCase()), isNull(organization.suspendedAt)));
   if (!row) return null;
   // Languages beyond the plan's limit are hidden from guests.
   return { id: row.id, defaultLocale: row.defaultLocale, locales: publicView(await limitsOf(ctx.db, row.orgId), row).locales };

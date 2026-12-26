@@ -24,6 +24,7 @@ export const user = pgTable("user", {
     .$onUpdate(() => /* @__PURE__ */ new Date())
     .notNull(),
   locale: text("locale").default("en"),
+  platformAdmin: boolean("platform_admin").default(false).notNull(),
 });
 
 export const session = pgTable(
@@ -95,6 +96,7 @@ export const organization = pgTable(
     logo: text("logo"),
     createdAt: timestamp("created_at").notNull(),
     metadata: text("metadata"),
+    suspendedAt: timestamp("suspended_at", { withTimezone: true }), // Manual: set by a platform admin (src/server/admin.ts); public menus are offline while set
   },
   (table) => [uniqueIndex("organization_slug_uidx").on(table.slug)],
 );

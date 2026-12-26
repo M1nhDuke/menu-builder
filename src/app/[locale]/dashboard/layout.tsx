@@ -18,16 +18,18 @@ export default function DashboardLayout({ children }: LayoutProps<"/[locale]/das
 }
 
 async function DashboardHeader() {
-  const { organizations, active } = await requireSession();
+  const { user, organizations, active } = await requireSession();
   const t = await getTranslations("Dashboard");
 
   return (
+    <>
     <header className="flex flex-wrap items-center justify-between gap-4 border-b print:hidden border-zinc-200 p-4 dark:border-zinc-800">
       <nav className="flex items-center gap-4 text-sm">
         <Link href="/dashboard" className="font-semibold">{t("home")}</Link>
         {active.role === "owner" && <Link href="/dashboard/team">{t("team")}</Link>}
         {active.role === "owner" && <Link href="/dashboard/plan">{t("plan")}</Link>}
         <Link href="/dashboard/settings">{t("settings")}</Link>
+        {user.platformAdmin && <Link href="/admin">{t("admin")}</Link>}
       </nav>
       <div className="flex items-center gap-4">
         {organizations.length > 1 && (
@@ -37,5 +39,7 @@ async function DashboardHeader() {
         <SignOutButton label={t("signOut")} />
       </div>
     </header>
+    {active.suspendedAt && <p role="alert" className="bg-red-50 p-3 text-center text-sm text-red-800 dark:bg-red-950 dark:text-red-200">{t("suspended")}</p>}
+    </>
   );
 }

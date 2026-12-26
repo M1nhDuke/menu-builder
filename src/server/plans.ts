@@ -119,14 +119,15 @@ export function publicView(limits: PlanLimits, restaurant: { defaultLocale: stri
 
 export async function refreshOrganizationMenus(db: Ctx["db"], orgIds: string[]) {
   if (!orgIds.length) return;
-  const rows = await db.select({ id: restaurants.id }).from(restaurants).where(inArray(restaurants.organizationId, orgIds));
-  for (const r of rows) revalidateRestaurant(r.id);
+  const rows = await db.select({ id: restaurants.id, slug: restaurants.slug }).from(restaurants).where(inArray(restaurants.organizationId, orgIds));
+  for (const r of rows) revalidateRestaurant(r.id, r.slug); // the slug too: a suspended menu was cached under it
 }
 
-const grantInput = z.object({ orgId: z.string().min(1), plan: z.enum(["pro", "business"]), until: z.date().nullable() });
+const grantInput = z.object({ orgId: z.string().min(1), plan: z.enum(["pro", "business"]).nullable(), until: z.date().nullable() });
 
-// System operation (no actor) for the admin area (later ticket). `until` null: no end date.
-export async function grantComplimentaryPlan(ctx: Ctx, orgId: string, plan: "pro" | "business", until: Date | null) {
+// No access check of its own: the admin area (src/server/admin.ts) guards it. `plan` null ends the grant; `until` null: no end date.
+export async function grantComplimentaryPlan(ctx: Ctx, orgId: string, plan: "pro" | "business" | null, until: Date | null) {
+  if (!plan) until = null;
   ({ orgId, plan, until } = grantInput.parse({ orgId, plan, until }));
   await ctx.db
     .insert(subscriptions)

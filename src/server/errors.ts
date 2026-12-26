@@ -24,7 +24,9 @@ export type DomainErrorCode =
   // The organization already pays, or has a complimentary plan: changes go through the billing portal.
   | "CHECKOUT_UNAVAILABLE"
   // Deletion: the typed organization name or email doesn't match.
-  | "CONFIRMATION_MISMATCH";
+  | "CONFIRMATION_MISMATCH"
+  // Admin: only a trial that was started can be extended.
+  | "NO_TRIAL";
 
 export class DomainError extends Error {
   constructor(public readonly code: DomainErrorCode) {

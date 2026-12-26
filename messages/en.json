@@ -89,7 +89,9 @@
     "team": "Team",
     "switchOrganization": "Organization",
     "plan": "Plan",
-    "settings": "Settings"
+    "settings": "Settings",
+    "admin": "Admin",
+    "suspended": "Your public menus are offline. Contact support."
   },
   "Roles": {
     "owner": "owner",
@@ -140,7 +142,8 @@
     "LIMIT_HISTORY": "This period is beyond your plan’s analytics history. An owner can upgrade on the Plan page; editors, ask an owner.",
     "TRIAL_UNAVAILABLE": "Your organization has already used its Pro trial, or is not on Free.",
     "CHECKOUT_UNAVAILABLE": "Your organization already pays for a plan or has a complimentary plan. Changes go through Manage billing.",
-    "CONFIRMATION_MISMATCH": "That doesn’t match. Type it exactly as shown to confirm."
+    "CONFIRMATION_MISMATCH": "That doesn’t match. Type it exactly as shown to confirm.",
+    "NO_TRIAL": "Only a trial that was started can be extended."
   },
   "Catalog": {
     "restaurants": "Your restaurants",
@@ -357,6 +360,54 @@
         "Your rights: owners can download all of their organization's data and delete it, and anyone can delete their user, from Settings. Deleted data is erased at once; backups expire on the hosting provider's schedule.",
         "Processors: hosting, database, image storage, email delivery and Stripe for payments."
       ]
+    }
+  },
+  "Admin": {
+    "title": "Admin",
+    "backToDashboard": "Dashboard",
+    "search": "Search",
+    "searchPlaceholder": "Organization, member name or email",
+    "results": "{count, plural, =0 {No organizations found} one {# organization} other {# organizations}} (at most 50)",
+    "newest": "Newest organizations (at most 50)",
+    "organization": "Organization",
+    "plan": "Plan",
+    "owners": "Owners",
+    "signedUp": "Signed up",
+    "lastActivity": "Last activity",
+    "suspendedBadge": "suspended",
+    "suspendedSince": "Suspended since {date}: its public menus are offline.",
+    "members": "Members",
+    "restaurants": "Restaurants",
+    "subscription": "Subscription",
+    "periodEnd": "period ends",
+    "canceling": "canceling at period end",
+    "stripe": "Open in Stripe",
+    "trial": "Trial",
+    "trialEnds": "ends {date}",
+    "trialNever": "never started",
+    "complimentary": "Complimentary plan",
+    "until": "until {date}",
+    "noEnd": "no end date",
+    "grant": "Complimentary plan",
+    "endGrant": "End it now",
+    "untilOptional": "End date (optional)",
+    "note": "Note (why)",
+    "save": "Save",
+    "saved": "Saved.",
+    "stripeKeepsCharging": "This organization has a paid subscription: Stripe keeps charging it. Cancel or pause it in Stripe if that’s intended.",
+    "extendTrial": "Extend trial",
+    "newEnd": "New end date",
+    "suspend": "Suspend",
+    "unsuspend": "Lift suspension",
+    "suspendNote": "Takes every public menu and QR code of this organization offline. Owners keep the dashboard and see a notice.",
+    "history": "Admin actions",
+    "noHistory": "None yet.",
+    "deletedAdmin": "deleted admin",
+    "kinds": {
+      "complimentary": "Complimentary plan",
+      "trial": "Trial extended",
+      "suspend": "Suspended",
+      "unsuspend": "Suspension lifted"
     }
   }
 }

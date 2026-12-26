@@ -28,7 +28,7 @@ export async function ensureOrganizationFor(ctx: Ctx, userId: string): Promise<s
 
 export async function listOrganizationsOf(ctx: Ctx, userId: string) {
   return ctx.db
-    .select({ id: organization.id, name: organization.name, role: member.role })
+    .select({ id: organization.id, name: organization.name, role: member.role, suspendedAt: organization.suspendedAt })
     .from(member)
     .innerJoin(organization, eq(member.organizationId, organization.id))
     .where(eq(member.userId, userIdInput.parse(userId)))

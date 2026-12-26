@@ -89,7 +89,9 @@
     "team": "Équipe",
     "switchOrganization": "Organisation",
     "plan": "Offre",
-    "settings": "Paramètres"
+    "settings": "Paramètres",
+    "admin": "Admin",
+    "suspended": "Vos menus publics sont hors ligne. Contactez le support."
   },
   "Roles": {
     "owner": "propriétaire",
@@ -140,7 +142,8 @@
     "LIMIT_HISTORY": "Cette période dépasse l’historique de statistiques de votre offre. Un propriétaire peut changer d’offre sur la page Offre ; éditeurs, demandez à un propriétaire.",
     "TRIAL_UNAVAILABLE": "Votre organisation a déjà utilisé son essai Pro, ou n’est pas sur l’offre Gratuite.",
     "CHECKOUT_UNAVAILABLE": "Votre organisation paie déjà une offre ou bénéficie d’une offre offerte. Les changements se font dans Gérer la facturation.",
-    "CONFIRMATION_MISMATCH": "Cela ne correspond pas. Saisissez-le exactement comme indiqué pour confirmer."
+    "CONFIRMATION_MISMATCH": "Cela ne correspond pas. Saisissez-le exactement comme indiqué pour confirmer.",
+    "NO_TRIAL": "Seul un essai déjà commencé peut être prolongé."
   },
   "Catalog": {
     "restaurants": "Vos restaurants",
@@ -357,6 +360,54 @@
         "Vos droits : les propriétaires peuvent télécharger et supprimer toutes les données de leur organisation, et chacun peut supprimer son utilisateur, depuis Paramètres. Les données supprimées sont effacées immédiatement ; les sauvegardes expirent selon le calendrier de l’hébergeur.",
         "Sous-traitants : hébergement, base de données, stockage d’images, envoi d’e-mails et Stripe pour les paiements."
       ]
+    }
+  },
+  "Admin": {
+    "title": "Admin",
+    "backToDashboard": "Tableau de bord",
+    "search": "Rechercher",
+    "searchPlaceholder": "Organisation, nom ou e-mail d’un membre",
+    "results": "{count, plural, =0 {Aucune organisation trouvée} one {# organisation} other {# organisations}} (50 au plus)",
+    "newest": "Organisations les plus récentes (50 au plus)",
+    "organization": "Organisation",
+    "plan": "Formule",
+    "owners": "Propriétaires",
+    "signedUp": "Inscription",
+    "lastActivity": "Dernière activité",
+    "suspendedBadge": "suspendue",
+    "suspendedSince": "Suspendue depuis le {date} : ses menus publics sont hors ligne.",
+    "members": "Membres",
+    "restaurants": "Restaurants",
+    "subscription": "Abonnement",
+    "periodEnd": "fin de période",
+    "canceling": "résiliation en fin de période",
+    "stripe": "Ouvrir dans Stripe",
+    "trial": "Essai",
+    "trialEnds": "se termine le {date}",
+    "trialNever": "jamais commencé",
+    "complimentary": "Formule offerte",
+    "until": "jusqu’au {date}",
+    "noEnd": "sans date de fin",
+    "grant": "Formule offerte",
+    "endGrant": "Y mettre fin maintenant",
+    "untilOptional": "Date de fin (facultative)",
+    "note": "Note (pourquoi)",
+    "save": "Enregistrer",
+    "saved": "Enregistré.",
+    "stripeKeepsCharging": "Cette organisation a un abonnement payant : Stripe continue de le facturer. Résiliez-le ou suspendez-le dans Stripe si c’est voulu.",
+    "extendTrial": "Prolonger l’essai",
+    "newEnd": "Nouvelle date de fin",
+    "suspend": "Suspendre",
+    "unsuspend": "Lever la suspension",
+    "suspendNote": "Met hors ligne tous les menus publics et QR codes de cette organisation. Les propriétaires gardent le tableau de bord et voient un avis.",
+    "history": "Actions admin",
+    "noHistory": "Aucune pour l’instant.",
+    "deletedAdmin": "admin supprimé",
+    "kinds": {
+      "complimentary": "Formule offerte",
+      "trial": "Essai prolongé",
+      "suspend": "Suspendue",
+      "unsuspend": "Suspension levée"
     }
   }
 }

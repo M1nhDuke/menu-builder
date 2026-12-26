@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNotNull, max, type SQL } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull, max, type SQL } from "drizzle-orm";
 import { alias, type AnyPgColumn, type PgTable } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import {
@@ -9,6 +9,7 @@ import {
   locales,
   menus,
   menuTranslations,
+  organization,
   restaurants,
   sections,
   sectionTranslations,
@@ -496,8 +497,13 @@ async function withMissingCounts(db: Ctx["db"], restaurant: { id: string; defaul
 // Public, unauthenticated read. Ids are stripped: guests only need what's shown.
 // `lang` must be one of the restaurant's enabled languages; anything else gets the default.
 export async function getPublicMenu(ctx: Ctx, slug: string, lang?: string) {
-  const [restaurant] = await ctx.db.select().from(restaurants).where(eq(restaurants.slug, slug.toLowerCase()));
-  if (!restaurant) return null;
+  const [row] = await ctx.db
+    .select({ restaurant: restaurants })
+    .from(restaurants)
+    .innerJoin(organization, eq(organization.id, restaurants.organizationId))
+    .where(and(eq(restaurants.slug, slug.toLowerCase()), isNull(organization.suspendedAt))); // a suspended organization's menus are offline
+  if (!row) return null;
+  const { restaurant } = row;
   // Over the plan's limits, extra languages and dish photos are hidden from guests (never deleted).
   const view = publicView(await limitsOf(ctx.db, restaurant.organizationId), restaurant);
   const locale = lang && view.locales.includes(lang) ? lang : restaurant.defaultLocale;

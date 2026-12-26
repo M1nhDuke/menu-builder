@@ -1,10 +1,12 @@
 import { getLocale } from "next-intl/server";
 import { headers } from "next/headers";
+import { notFound } from "next/navigation";
 import { cache } from "react";
 import { db } from "@/db";
 import { redirect } from "@/i18n/navigation";
 import { auth } from "./auth";
 import type { Ctx } from "./context";
+import { DomainError } from "./errors";
 import { ensureOrganizationFor, listOrganizationsOf } from "./organizations";
 
 // The signed-in, verified user, or null. Never redirects.
@@ -31,3 +33,16 @@ export const requireSession = cache(async () => {
   const ctx: Ctx = { db, actor: { userId: session.user.id, orgId: active.id } };
   return { ctx, user: session.user, organizations, active };
 });
+
+// Adapter for the admin area: anyone who isn't a platform admin, signed in or not, gets a 404.
+// The services themselves check the flag (requirePlatformAdmin).
+export async function asPlatformAdmin<T>(run: (ctx: Ctx) => Promise<T>) {
+  const session = await getVerifiedSession();
+  if (!session) notFound();
+  try {
+    return await run({ db, actor: { userId: session.user.id, orgId: session.session.activeOrganizationId ?? "" } });
+  } catch (e) {
+    if (e instanceof DomainError && e.code === "FORBIDDEN") notFound();
+    throw e;
+  }
+}
