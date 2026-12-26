@@ -171,10 +171,22 @@ One file an owner downloads holding everything their organization has entered, p
 _Avoid_: Backup, dump
 
 **Suspension**:
-A platform admin taking an organization's public menus offline for abuse; never a consequence of billing.
+A platform admin taking all of an organization's public menus offline at once for abuse; never a consequence of billing. It applies to the organization, not to one restaurant. Guests are told only that the menu is no longer available; owners keep full use of the dashboard.
 _Avoid_: Ban, downgrade, deactivation
 
+**Trial extension**:
+A platform admin giving a trial a new end date, which can reopen one that has already ended. Only an organization that has started a trial can have it extended. A new trial reminder goes out before the new end.
+_Avoid_: Trial reset, second trial
+
+**Admin action**:
+A change a platform admin makes to an organization (granting or ending a complimentary plan, extending a trial, suspending or lifting a suspension), recorded with who made it, when and why.
+_Avoid_: Audit log entry, event
+
 ## Platform metrics
+
+**Last activity**:
+The most recent time any member of an organization used the dashboard.
+_Avoid_: Last login, last seen
 
 **Signup**:
 A new user. Invitees count too, since every user is a signup whoever brought them.
