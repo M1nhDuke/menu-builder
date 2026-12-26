@@ -191,7 +191,7 @@ describe("plan changes reach public menus", () => {
     vi.mocked(revalidateTag).mockClear();
 
     await refreshExpiredPlans(ctx, new Date("2026-06-02T03:15:00Z"));
-    expect(vi.mocked(revalidateTag).mock.calls).toEqual([[`restaurant:${restaurantId}`, { expire: 0 }]]);
+    expect(vi.mocked(revalidateTag).mock.calls).toEqual([[`restaurant:${restaurantId}`, { expire: 0 }], ["slug:le-bistro", { expire: 0 }]]);
   });
 });
 

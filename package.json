@@ -13,7 +13,7 @@
     "db:migrate": "drizzle-kit migrate",
     "storage:setup": "node scripts/storage-setup.mjs",
     "scans:rollup": "node scripts/rollup-scans.mjs",
-    "plan:grant": "node scripts/grant-plan.mjs"
+    "admin:promote": "node scripts/admin-promote.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1197.0",

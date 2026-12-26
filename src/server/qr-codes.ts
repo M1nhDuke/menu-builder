@@ -1,7 +1,7 @@
 import { randomInt } from "node:crypto";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
-import { menus, qrCodes, restaurants } from "@/db/schema";
+import { menus, organization, qrCodes, restaurants } from "@/db/schema";
 import { hexColor } from "@/lib/color";
 import { ownedRestaurant } from "./catalog";
 import type { Ctx } from "./context";
@@ -68,7 +68,8 @@ export async function resolveQrCode(ctx: Ctx, code: string) {
     .select({ slug: restaurants.slug, label: qrCodes.label, menuId: qrCodes.menuId })
     .from(qrCodes)
     .innerJoin(restaurants, eq(restaurants.id, qrCodes.restaurantId))
-    .where(eq(qrCodes.id, code));
+    .innerJoin(organization, eq(organization.id, restaurants.organizationId))
+    .where(and(eq(qrCodes.id, code), isNull(organization.suspendedAt))); // suspended: same page as a deleted organization, and no scan
   if (!row) return null;
   const query = row.label ? `?${new URLSearchParams({ table: row.label })}` : "";
   return `/m/${row.slug}${query}${row.menuId ? `#menu-${row.menuId}` : ""}`;

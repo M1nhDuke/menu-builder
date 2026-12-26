@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { ITEM_STATUSES } from "../lib/dietary";
 import { boolean, date, integer, pgTable, primaryKey, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
-import { organization } from "./auth-schema";
+import { organization, user } from "./auth-schema";
 
 // Languages menu content can be written in. Adding one is a data change, not a migration.
 export const locales = pgTable("locales", {
@@ -203,11 +203,24 @@ export const subscriptions = pgTable("subscriptions", {
   stripeEventAt: timestamp("stripe_event_at", { withTimezone: true }), // last subscription event applied; older ones are ignored
   // One-time Pro trial; set means the trial has been used.
   trialEndsAt: timestamp("trial_ends_at", { withTimezone: true }),
-  trialReminderSentAt: timestamp("trial_reminder_sent_at", { withTimezone: true }), // shortcut: nothing extends a trial yet; extending one (#17) must clear this so a new reminder goes out
+  trialReminderSentAt: timestamp("trial_reminder_sent_at", { withTimezone: true }), // cleared when a platform admin extends the trial, so a new reminder goes out
   // Complimentary plan granted by a platform admin; overrides everything while it lasts.
   complimentaryPlan: text("complimentary_plan", { enum: ["pro", "business"] }),
   complimentaryEndsAt: timestamp("complimentary_ends_at", { withTimezone: true }), // null: no end date
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// What platform admins did to an organization, and why (shown on its admin page).
+export const adminActions = pgTable("admin_actions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  organizationId: text("organization_id")
+    .notNull()
+    .references(() => organization.id, { onDelete: "cascade" }),
+  adminId: text("admin_id").references(() => user.id, { onDelete: "set null" }),
+  kind: text("kind", { enum: ["complimentary", "trial", "suspend", "unsuspend"] }).notNull(),
+  detail: text("detail"), // e.g. "business until 2027-01-31", "none"
+  note: text("note").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
 // Stripe event IDs already applied, so a redelivered webhook changes nothing.
